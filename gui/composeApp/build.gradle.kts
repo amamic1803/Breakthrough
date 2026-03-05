@@ -11,19 +11,19 @@ plugins {
 }
 
 kotlin {
-	androidLibrary {
+	android {
 		namespace = "compose.project.demo.composedemolibrary"
 		compileSdk = libs.versions.android.compileSdk.get().toInt()
 
 		compilerOptions {
-			jvmTarget.set(JvmTarget.JVM_11)
+			jvmTarget.set(JvmTarget.JVM_25)
 		}
 
 		androidResources {
 			enable = true
 		}
 	}
-	
+
 	jvm()
     
     @OptIn(ExperimentalWasmDsl::class)
