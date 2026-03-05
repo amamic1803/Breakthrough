@@ -12,8 +12,6 @@ build
 
 
 *.iml
-.kotlin
-.gradle
 **/build/
 xcuserdata
 !src/**/build/
@@ -30,3 +28,4 @@ captures
 !*.xcworkspace/contents.xcworkspacedata
 **/xcshareddata/WorkspaceSettings.xcsettings
 node_modules/
+kotlin-js-store/
