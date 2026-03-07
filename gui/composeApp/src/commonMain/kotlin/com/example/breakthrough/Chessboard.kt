@@ -12,13 +12,23 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import breakthrough.composeapp.generated.resources.Res
-import breakthrough.composeapp.generated.resources.light_wood_texture
+import breakthrough.composeapp.generated.resources.wood_texture_light
+import breakthrough.composeapp.generated.resources.pawn_black
+import breakthrough.composeapp.generated.resources.pawn_white
 import org.jetbrains.compose.resources.imageResource
+import org.jetbrains.compose.resources.vectorResource
 import kotlin.math.sqrt
 
 
@@ -31,24 +41,36 @@ import kotlin.math.sqrt
  * @param outerBorderThicknessRatio The thickness of the outer border as a ratio of the board size.
  * @param innerBorderThicknessRatio The thickness of the inner border as a ratio of the board size.
  * @param innerBorderColor The color of the inner border (overlay with Screen blend mode on the texture).
- * @param paddingValues The padding around the chessboard.
+ * @param coordLabelsColor The color of the coordinate labels along the edges of the board.
  * @param perspective Determines which player's perspective the board is rendered from ("white" or "black"). This can be used to flip the board if needed.
+ * @param boardState A list of strings representing the current state of the board, where each string corresponds to a tile (in the order from bottom-left to top-right, row by row, from white's perspective). Each string can be empty for an empty tile or contain a piece identifier.
+ * @param pieces A map of piece identifiers to their corresponding ImageVector icons for both white and black pieces. The keys should match the identifiers used in the [boardState] list.
+ * @param paddingValues The padding around the chessboard.
  */
 @Composable
 @Preview
 fun Chessboard(
     tileCount: Int = 64,
-    texture: ImageBitmap = imageResource(Res.drawable.light_wood_texture),
+    texture: ImageBitmap = imageResource(Res.drawable.wood_texture_light),
     darkColor: Color = Color(128, 86, 50),
     outerBorderThicknessRatio: Float = 0.08f,
     innerBorderThicknessRatio: Float = 0.0125f,
     innerBorderColor: Color = Color(255, 255, 255, 102),
-    paddingValues: PaddingValues = PaddingValues(16.dp),
-    perspective: String = "black"
+    coordLabelsColor: Color = innerBorderColor,
+    perspective: String = "white",
+    boardState: List<String> = listOf("wPawn", "bPawn"),
+    pieces: Map<String, ImageVector> = mapOf("bPawn" to vectorResource(Res.drawable.pawn_black), "wPawn" to vectorResource(Res.drawable.pawn_white)),
+    paddingValues: PaddingValues = PaddingValues(16.dp)
 ) {
     // calculate the number of rows and columns based on the total tile count
     val rows = sqrt(tileCount.toDouble()).toInt()
     val cols = rows  // assuming a square board, cols = rows
+
+    // remember the text measurer for measuring coordinate labels
+    val textMeasurer = rememberTextMeasurer()
+
+    // remember the painters for the pieces based on the provided ImageVectors
+    val piecePainters = pieces.mapValues { rememberVectorPainter(it.value) }
 
     // main canvas for drawing the chessboard
     Canvas(
@@ -110,10 +132,86 @@ fun Chessboard(
                         color = darkColor,
                         topLeft = Offset(tileLeft, tileTop),
                         size = Size(tileSize, tileSize),
-                        blendMode = BlendMode.Multiply   // this is the magic
+                        blendMode = BlendMode.Multiply
                     )
                 }
             }
+        }
+
+        // draw pieces on the board based on the current board state
+        for (index in 0 until boardState.size.coerceAtMost(tileCount)) {
+            val pieceId = boardState[index]
+            if (pieceId.isNotEmpty()) {
+                val piecePainter = piecePainters[pieceId]
+                if (piecePainter != null) {
+                    // calculate the row and column for the current piece based on its index in the boardState list
+                    // these are counted from the top-left corner, so we need to adjust for the perspective (white or black)
+                    var row = index / cols
+                    var col = index % cols
+
+                    if (isWhite) {
+                        row = rows - 1 - row  // flip the row index for white perspective
+                    } else {
+                        col = cols - 1 - col  // flip the column index for white perspective
+                    }
+
+                    val tileLeft = leftOffset + col * tileSize
+                    val tileTop = topOffset + row * tileSize
+                    val iconSize = Size(tileSize * 0.9f, tileSize * 0.9f)
+
+                    translate(left = tileLeft + (tileSize - iconSize.width) / 2f, top = tileTop + (tileSize - iconSize.height) / 2f) {
+                        with(piecePainter) {
+                            draw(size = iconSize)
+                        }
+                    }
+                }
+            }
+        }
+
+        // draw coordinate labels along the edges of the board
+
+        // set up font style for the labels
+        val fontSize = (darkBorderThickness * 0.3f).sp / density
+        val textStyle = TextStyle(color = coordLabelsColor, fontSize = fontSize)
+
+        // construct coordinate lists based on the current perspective (white or black)
+        val startLetter = 'A'
+        val endLetter = startLetter + cols - 1
+        val colCoords = if (isWhite) {
+            (startLetter..endLetter).toList()
+        } else {
+            (endLetter downTo startLetter).toList()
+        }
+        val rowCoords = if (isWhite) {
+            (rows downTo 1).toList()
+        } else {
+            (1..rows).toList()
+        }
+
+        // add column labels at the top and bottom of the board
+        for (col in 0 until cols.coerceAtMost(colCoords.size)) {
+            val coord = colCoords[col].toString()
+            val measured = textMeasurer.measure(coord, textStyle)
+            val x = leftOffset + col * tileSize + (tileSize - measured.size.width) / 2f
+            // top
+            val yTop = (darkBorderThickness - measured.size.height) * 2f / 3f
+            drawText(measured, topLeft = Offset(x, yTop))
+            // bottom
+            val yBottom = size.height - darkBorderThickness + (darkBorderThickness - measured.size.height) / 3f
+            drawText(measured, topLeft = Offset(x, yBottom))
+        }
+
+        // add row labels on the left and right sides of the board
+        for (row in 0 until rows.coerceAtMost(rowCoords.size)) {
+            val coord = rowCoords[row].toString()
+            val measured = textMeasurer.measure(coord, textStyle)
+            val y = topOffset + row * tileSize + (tileSize - measured.size.height) / 2f
+            // left
+            val xLeft = (darkBorderThickness - measured.size.width) * 2f / 3f
+            drawText(measured, topLeft = Offset(xLeft, y))
+            // right
+            val xRight = size.width - darkBorderThickness + (darkBorderThickness - measured.size.width) / 3f
+            drawText(measured, topLeft = Offset(xRight, y))
         }
     }
 }
