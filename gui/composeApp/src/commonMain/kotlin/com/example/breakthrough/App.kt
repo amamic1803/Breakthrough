@@ -15,7 +15,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import org.jetbrains.compose.resources.painterResource
-
 import breakthrough.composeapp.generated.resources.Res
 import breakthrough.composeapp.generated.resources.compose_multiplatform
 
@@ -44,6 +43,44 @@ fun App() {
                     Text("Compose: $greeting")
                 }
             }
+
+//            Column(
+//                modifier = Modifier
+//                    .aspectRatio(1f, matchHeightConstraintsFirst = true)
+//                    .padding(16.dp)
+//                    .paint(lightTileTexture, contentScale = ContentScale.FillBounds)
+//                    .paint(
+//                        darkTileTexture,
+//                        contentScale = ContentScale.FillBounds,
+//                    )
+//                    .border(25.dp, Color.Transparent, shape = RoundedCornerShape(5.dp))
+//                    .padding(25.dp)
+//            ) {
+//                repeat(8) { row ->
+//                    Row(
+//                        modifier = Modifier
+//                            .fillMaxWidth()
+//                            .weight(1f),
+//                    ) {
+//                        repeat(8) { col ->
+//                            val isLight = (row + col) % 2 == 0
+//                            val backgroundTexture = if (isLight) woodTexture else darkTileTexture
+//
+//                            Box(
+//                                modifier = Modifier
+//                                    .weight(1f)
+//                                    .aspectRatio(1f)
+//                                    .paint(backgroundTexture, contentScale = ContentScale.FillBounds),
+//                                contentAlignment = Alignment.Center,
+//                            ) {
+//                                Text("$row,$col", color = if (isLight) Color.Black else Color.White)
+//                            }
+//                        }
+//                    }
+//                }
+//            }
+
+            Chessboard()
         }
     }
 }
