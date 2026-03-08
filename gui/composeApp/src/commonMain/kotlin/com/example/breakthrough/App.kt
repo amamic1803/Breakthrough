@@ -23,8 +23,8 @@ fun App() {
 
         val boardState = gameState.board.map { piece ->
             when(piece) {
-                "white" -> "wPawn"
-                "black" -> "bPawn"
+                "white" -> "white-pawn"
+                "black" -> "black-pawn"
                 else -> ""
             }
         }
@@ -45,7 +45,13 @@ fun App() {
                 }
             }
 
-            Chessboard(perspective = boardPerspective, boardState = boardState)
+            Chessboard(
+                perspective = boardPerspective,
+                boardState = boardState,
+                turnState = gameState.turn,
+                getAvailableMoves = { piece -> gameState.availableMoves(piece) },
+                movePiece = { piece, dst -> gameState.move(piece, dst) }
+            )
         }
     }
 }

@@ -80,6 +80,11 @@ class Game {
             return false
         }
 
+        // check that straight ahead destination isn't occupied by opponent's piece
+        if (dst.second == piece.second && board[dstIndex].isNotEmpty()) {
+            return false
+        }
+
         // make the move
         board[dstIndex] = turn
         board[pieceIndex] = ""
@@ -95,7 +100,7 @@ class Game {
      * @param piece The location of the piece to check, represented as a pair of (row, column) indices.
      * @return A list of valid destination locations for the piece, where each location is represented as a pair of (row, column) indices. Returns null if the piece is out of bounds or doesn't belong to the current player.
      */
-    fun validMoves(piece: Pair<Int, Int>): List<Pair<Int, Int>>? {
+    fun availableMoves(piece: Pair<Int, Int>): List<Pair<Int, Int>>? {
         // check if piece is within bounds
         if (piece.first !in 0 until ROWS || piece.second !in 0 until COLS) {
             return null
@@ -115,7 +120,7 @@ class Game {
             if (piece.second - 1 >= 0 && board[positionToIndex(piece.first + 1 to piece.second - 1)] != "white") {
                 moves.add(piece.first + 1 to piece.second - 1)
             }
-            if (board[positionToIndex(piece.first + 1 to piece.second)] != "white") {
+            if (board[positionToIndex(piece.first + 1 to piece.second)].isEmpty()) {
                 moves.add(piece.first + 1 to piece.second)
             }
             if (piece.second + 1 < COLS && board[positionToIndex(piece.first + 1 to piece.second + 1)] != "white") {
@@ -125,7 +130,7 @@ class Game {
             if (piece.second - 1 >= 0 && board[positionToIndex(piece.first - 1 to piece.second - 1)] != "black") {
                 moves.add(piece.first - 1 to piece.second - 1)
             }
-            if (board[positionToIndex(piece.first - 1 to piece.second)] != "black") {
+            if (board[positionToIndex(piece.first - 1 to piece.second)].isEmpty()) {
                 moves.add(piece.first - 1 to piece.second)
             }
             if (piece.second + 1 < COLS && board[positionToIndex(piece.first - 1 to piece.second + 1)] != "black") {
