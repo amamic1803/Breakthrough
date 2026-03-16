@@ -1,6 +1,7 @@
 package com.example.breakthrough
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
@@ -99,6 +100,12 @@ fun Chessboard(
     // list of tiles to highlight based on the currently selected piece
     var highlightedTiles by remember { mutableStateOf(emptyList<Pair<Int, Int>>()) }
 
+    // dragged piece position (row, col)
+    var draggedPiece by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    // drag offset for the current drag gesture,
+    // used to position the dragged piece following the cursor/finger
+    var draggedOffset by remember { mutableStateOf(Offset(0f, 0f)) }
+
     // main canvas for drawing the chessboard
     Canvas(
         modifier = Modifier
@@ -154,28 +161,54 @@ fun Chessboard(
                         }
                     }
                 }
+            }
+            .pointerInput(turnState, perspective) {
+                // drag and drop
+                detectDragGestures(
+                    onDragStart = { offset ->
+                        draggedOffset = offset
+                        var col = floor((offset.x - leftOffset) / tileSize).toInt()
+                        var row = floor((offset.y - topOffset) / tileSize).toInt()
+                        if (perspective == "white") {
+                            row = rows - 1 - row  // flip the row index for white perspective
+                        } else {
+                            col = cols - 1 - col  // flip the column index for white perspective
+                        }
+                        if (col in 0 until cols && row in 0 until rows) {
+                            if (boardState[row * cols + col].startsWith(turnState)) {
+                                selectedPiece = row to col
+                                draggedPiece = row to col
+                                highlightedTiles = getAvailableMoves(selectedPiece!!) ?: emptyList()
+                            } else {
+                                draggedPiece = null
+                            }
+                        }
+                    },
+                    onDrag = { change, _ ->
+                        draggedOffset = change.position
+                        change.consume()
+                    },
+                    onDragEnd = {
+                        if (draggedPiece != null) {
+                            var dropCol = floor((draggedOffset.x - leftOffset) / tileSize).toInt()
+                            var dropRow = floor((draggedOffset.y - topOffset) / tileSize).toInt()
+                            if (perspective == "white") {
+                                dropRow = rows - 1 - dropRow  // flip the row index for white perspective
+                            } else {
+                                dropCol = cols - 1 - dropCol  // flip the column index for white perspective
+                            }
 
-//                // drag and drop
-//                detectDragGestures(
-//                    onDragStart = { offset ->
-//                        val col = (offset.x / tileSize).toInt().coerceIn(0, 7)
-//                        val row = (offset.y / tileSize).toInt().coerceIn(0, 7)
-//                        if (pieces.containsKey(row to col)) {
-//                            onDragStart(row, col)
-//                        }
-//                    },
-//                    onDrag = { change, _ ->
-//                        // We don't need to do anything here — the dragging state is managed by parent
-//                        change.consume()
-//                    },
-//                    onDragEnd = {
-//                        val from = draggedPiece?.from ?: return@detectDragGestures
-//                        val dropOffset = it.position   // last finger position
-//                        val toCol = (dropOffset.x / tileSize).toInt().coerceIn(0, 7)
-//                        val toRow = (dropOffset.y / tileSize).toInt().coerceIn(0, 7)
-//                        onDragEnd(from.first, from.second, toRow, toCol)
-//                    }
-//                )
+                            // an attempt to move selected piece
+                            movePiece(selectedPiece!!, dropRow to dropCol)
+
+                            // clear selection and highlights regardless of
+                            // whether the move succeeded, since the piece is being dropped
+                            selectedPiece = null
+                            draggedPiece = null
+                            highlightedTiles = emptyList()
+                        }
+                    }
+                )
             }
     ) {
         // draw light wood background texture
@@ -253,6 +286,23 @@ fun Chessboard(
                     translate(left = tileLeft + (tileSize - iconSize.width) / 2f, top = tileTop + (tileSize - iconSize.height) / 2f) {
                         with(piecePainter) {
                             draw(size = iconSize)
+                        }
+                    }
+                }
+            }
+        }
+
+        if (draggedPiece != null) {
+            // draw at finger position with nice offset so it feels "held"
+            val drawX = draggedOffset.x - tileSize / 2
+            val drawY = draggedOffset.y - tileSize / 2
+            val pieceId = boardState[draggedPiece!!.first * cols + draggedPiece!!.second]
+            if (pieceId.isNotEmpty()) {
+                val piecePainter = piecePainters[pieceId]
+                if (piecePainter != null) {
+                    translate(left = drawX, top = drawY) {
+                        with(piecePainter) {
+                            draw(size = Size(tileSize * 1.15f, tileSize * 1.15f))
                         }
                     }
                 }
