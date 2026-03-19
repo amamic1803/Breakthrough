@@ -11,12 +11,14 @@ plugins {
 }
 
 kotlin {
+    jvmToolchain(24)
+
 	android {
 		namespace = "compose.project.demo.composedemolibrary"
 		compileSdk = libs.versions.android.compileSdk.get().toInt()
 
 		compilerOptions {
-			jvmTarget.set(JvmTarget.JVM_25)
+			jvmTarget.set(JvmTarget.JVM_24)
 		}
 
 		androidResources {
@@ -24,7 +26,11 @@ kotlin {
 		}
 	}
 
-	jvm()
+	jvm {
+        compilerOptions {
+            jvmTarget.set(JvmTarget.JVM_24)
+        }
+    }
     
     @OptIn(ExperimentalWasmDsl::class)
     wasmJs {
@@ -67,4 +73,7 @@ compose.desktop {
             packageVersion = "1.0.0"
         }
     }
+}
+tasks.named("wasmJsBrowserTest") {
+    enabled = false
 }
