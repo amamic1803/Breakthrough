@@ -66,15 +66,15 @@ compose.desktop {
 
             macOS {
                 bundleID = "io.github.amamic1803.breakthrough"
-                iconFile.set(project.file("src/commonMain/composeResources/drawable/icon.icns"))
+                iconFile.set(project.file("icons/icon.icns"))
             }
             windows {
                 menuGroup = "Games"
-                iconFile.set(project.file("src/commonMain/composeResources/drawable/icon.ico"))
+                iconFile.set(project.file("icons/icon.ico"))
             }
             linux {
                 menuGroup = "Games"
-                iconFile.set(project.file("src/commonMain/composeResources/drawable/icon.png"))
+                iconFile.set(project.file("icons/icon.png"))
             }
         }
     }
