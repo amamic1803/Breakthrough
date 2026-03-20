@@ -1,4 +1,4 @@
-package com.example.breakthrough
+package io.github.amamic1803.breakthrough
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

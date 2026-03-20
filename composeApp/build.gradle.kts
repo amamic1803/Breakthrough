@@ -1,6 +1,5 @@
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
@@ -11,27 +10,18 @@ plugins {
 }
 
 kotlin {
-    jvmToolchain(24)
-
-	android {
-		namespace = "compose.project.demo.composedemolibrary"
-		compileSdk = libs.versions.android.compileSdk.get().toInt()
-
-		compilerOptions {
-			jvmTarget.set(JvmTarget.JVM_24)
-		}
-
-		androidResources {
-			enable = true
-		}
-	}
-
-	jvm {
-        compilerOptions {
-            jvmTarget.set(JvmTarget.JVM_24)
-        }
+    jvmToolchain {
+        languageVersion.set(JavaLanguageVersion.of(24))
+        vendor.set(JvmVendorSpec.ADOPTIUM)
     }
-    
+
+    android {
+        namespace = "compose.project.demo.composedemolibrary"
+        compileSdk = libs.versions.android.compileSdk.get().toInt()
+    }
+
+	jvm()
+
     @OptIn(ExperimentalWasmDsl::class)
     wasmJs {
         browser()
@@ -65,15 +55,33 @@ dependencies {
 
 compose.desktop {
     application {
-        mainClass = "com.example.breakthrough.MainKt"
+        mainClass = "io.github.amamic1803.breakthrough.MainKt"
 
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
-            packageName = "com.example.breakthrough"
+
+            packageName = "Breakthrough"
+            description = "Breakthrough board game built with Compose Multiplatform"
             packageVersion = "1.0.0"
+
+            macOS {
+                bundleID = "io.github.amamic1803.breakthrough"
+                iconFile.set(project.file("src/commonMain/composeResources/drawable/icon.icns"))
+            }
+            windows {
+                menuGroup = "Games"
+                iconFile.set(project.file("src/commonMain/composeResources/drawable/icon.ico"))
+            }
+            linux {
+                menuGroup = "Games"
+                iconFile.set(project.file("src/commonMain/composeResources/drawable/icon.png"))
+            }
         }
     }
 }
+
+// disable browser wasm test (there are no tests anyway,
+// and it must have a browser installed to run, which might not always be the case in CI)
 tasks.named("wasmJsBrowserTest") {
     enabled = false
 }

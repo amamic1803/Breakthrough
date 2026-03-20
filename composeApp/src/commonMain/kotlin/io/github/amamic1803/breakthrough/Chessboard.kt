@@ -1,4 +1,4 @@
-package com.example.breakthrough
+package io.github.amamic1803.breakthrough
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
