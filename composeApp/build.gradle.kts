@@ -23,6 +23,9 @@ kotlin {
         compilerOptions {
             jvmTarget.set(JvmTarget.fromTarget(libs.versions.jdk.version.get()))
         }
+        androidResources {
+            enable = true
+        }
     }
 
 	jvm()
