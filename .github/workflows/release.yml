@@ -1,0 +1,82 @@
+name: Release
+
+on: workflow_dispatch
+
+permissions:
+  contents: write
+  discussions: write
+  packages: read
+
+jobs:
+  build-jar:
+    name: Build JAR
+    strategy:
+      matrix:
+        platform: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.platform }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Build JAR
+        run: |
+          
+
+      - name: Get build name & version
+        shell: bash
+        id: get_info
+        run: |
+          NAME=$(python build.py --name)
+          VERSION=$(python build.py --version)
+          echo "NAME=${NAME}" >> $GITHUB_OUTPUT
+          echo "VERSION=${VERSION}" >> $GITHUB_OUTPUT
+
+      - name: Build executable
+        run: python build.py
+
+      - name: Rename executable
+        shell: bash
+        run: mv "${{ steps.get_info.outputs.NAME }}-v${{ steps.get_info.outputs.VERSION }}.exe" "${{ steps.get_info.outputs.NAME }}-v${{ steps.get_info.outputs.VERSION }}-windows-x86_64.exe"
+
+      - name: Check if this version was already released
+        uses: mukunku/tag-exists-action@v1.2.0
+        id: checkTag
+        with:
+          tag: 'v${{ steps.get_info.outputs.VERSION }}'
+
+      - name: Terminate if this version was already released
+        shell: bash
+        if: steps.checkTag.outputs.exists == 'true'
+        run: |
+          echo "v${{ steps.get_info.outputs.VERSION }} was already released!" >&2
+          exit 1
+
+      - name: Create release
+        uses: softprops/action-gh-release@v1
+        with:
+          body: |
+            ### **_${{ steps.get_info.outputs.NAME }}-v${{ steps.get_info.outputs.VERSION }}_**
+            
+            ${{ steps.vt_results.outputs.RESULTS }}
+          draft: false
+          prerelease: false
+          files: |
+            ${{ steps.get_info.outputs.NAME }}-v${{ steps.get_info.outputs.VERSION }}-windows-x86_64.exe
+            3D-Pinball-for-Windows-Space-Cadet.zip
+            Full-Tilt!-Pinball-Space-Cadet.zip
+            Full-Tilt!-Pinball-Skullduggery.zip
+            Full-Tilt!-Pinball-Dragon's-Keep.zip
+            Full-Tilt!-Pinball-2-Mad-Scientist.zip
+            Full-Tilt!-Pinball-2-Captain-Hero.zip
+            Full-Tilt!-Pinball-2-Alien-Daze.zip
+          name: v${{ steps.get_info.outputs.VERSION }}
+          tag_name: v${{ steps.get_info.outputs.VERSION }}
+          fail_on_unmatched_files: true
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+  build-installer:
+
+  build-apk:
+
+  deploy:
