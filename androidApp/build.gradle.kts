@@ -1,5 +1,3 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-
 plugins {
    alias(libs.plugins.androidApplication)
    alias(libs.plugins.composeMultiplatform)
@@ -7,6 +5,11 @@ plugins {
 }
 
 kotlin {
+    jvmToolchain {
+        languageVersion.set(JavaLanguageVersion.of(libs.versions.java.version.get()))
+        vendor.set(JvmVendorSpec.matching(libs.versions.java.vendor.get()))
+    }
+
 	dependencies {
 		implementation(projects.composeApp)
         implementation(libs.compose.uiToolingPreview)
@@ -15,7 +18,7 @@ kotlin {
 }
 
 android {
-    namespace = "com.example.breakthrough"
+    namespace = "io.github.amamic1803.breakthrough"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
 
     defaultConfig {
@@ -35,10 +38,4 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
-}
-
-kotlin {
-	compilerOptions {
-		jvmTarget.set(JvmTarget.JVM_11)
-	}
 }

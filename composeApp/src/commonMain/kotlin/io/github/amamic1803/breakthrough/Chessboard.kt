@@ -32,9 +32,9 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import breakthrough.composeapp.generated.resources.Res
+import breakthrough.composeapp.generated.resources.black_pawn
 import breakthrough.composeapp.generated.resources.wood_texture_light
-import breakthrough.composeapp.generated.resources.pawn_black
-import breakthrough.composeapp.generated.resources.pawn_white
+import breakthrough.composeapp.generated.resources.white_pawn
 import org.jetbrains.compose.resources.imageResource
 import org.jetbrains.compose.resources.vectorResource
 import kotlin.math.floor
@@ -72,7 +72,7 @@ fun Chessboard(
     perspective: String = "white",
     boardState: List<String> = listOf("white-pawn", "black-pawn"),
     turnState: String = "white",
-    pieces: Map<String, ImageVector> = mapOf("black-pawn" to vectorResource(Res.drawable.pawn_black), "white-pawn" to vectorResource(Res.drawable.pawn_white)),
+    pieces: Map<String, ImageVector> = mapOf("black-pawn" to vectorResource(Res.drawable.black_pawn), "white-pawn" to vectorResource(Res.drawable.white_pawn)),
     getAvailableMoves: (Pair<Int, Int>) -> List<Pair<Int, Int>>? = { _ -> null },
     movePiece: (Pair<Int, Int>, Pair<Int, Int>) -> Boolean = { _, _ -> false },
     paddingValues: PaddingValues = PaddingValues(20.dp)
