@@ -6,7 +6,7 @@ app-version = "1.0.0"
 app-versionCode = "1"
 android-sdk = "36"
 android-minSdk = "26"
-jdk-version = "24"
+jdk-version = "21"
 jdk-vendor = "adoptium"
 
 agp = "9.1.0"
