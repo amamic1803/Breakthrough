@@ -12,16 +12,16 @@ plugins {
 
 kotlin {
     jvmToolchain {
-        languageVersion.set(JavaLanguageVersion.of(libs.versions.java.version.get()))
-        vendor.set(JvmVendorSpec.matching(libs.versions.java.vendor.get()))
+        languageVersion.set(JavaLanguageVersion.of(libs.versions.jdk.version.get()))
+        vendor.set(JvmVendorSpec.matching(libs.versions.jdk.vendor.get()))
     }
 
     android {
-        namespace = "io.github.amamic1803.breakthrough.androidLibrary"
-        compileSdk = libs.versions.android.compileSdk.get().toInt()
+        namespace = libs.versions.app.id.get() + ".androidLibrary"
+        compileSdk = libs.versions.android.sdk.get().toInt()
         minSdk = libs.versions.android.minSdk.get().toInt()
         compilerOptions {
-            jvmTarget.set(JvmTarget.fromTarget(libs.versions.java.version.get()))
+            jvmTarget.set(JvmTarget.fromTarget(libs.versions.jdk.version.get()))
         }
     }
 
@@ -62,12 +62,12 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
 
-            packageName = "Breakthrough"
-            description = "Breakthrough board game built with Compose Multiplatform"
-            packageVersion = "1.0.0"
+            packageName = libs.versions.app.name.get()
+            description = libs.versions.app.description.get()
+            packageVersion = libs.versions.app.version.get()
 
             macOS {
-                bundleID = "io.github.amamic1803.breakthrough"
+                bundleID = libs.versions.app.id.get()
                 iconFile.set(project.file("icons/icon.icns"))
             }
             windows {

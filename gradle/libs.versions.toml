@@ -1,8 +1,14 @@
 [versions]
-android-compileSdk = "36"
-android-minSdk = "24"
-java-version = "24"
-java-vendor = "adoptium"
+app-name = "Breakthrough"
+app-description = "Breakthrough board game built with Compose Multiplatform"
+app-id = "io.github.amamic1803.breakthrough"
+app-version = "1.0.0"
+app-versionCode = "1"
+android-sdk = "36"
+android-minSdk = "26"
+jdk-version = "24"
+jdk-vendor = "adoptium"
+
 agp = "9.1.0"
 androidx-activity = "1.13.0"
 androidx-lifecycle = "2.10.0"

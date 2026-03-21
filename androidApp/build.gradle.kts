@@ -6,8 +6,8 @@ plugins {
 
 kotlin {
     jvmToolchain {
-        languageVersion.set(JavaLanguageVersion.of(libs.versions.java.version.get()))
-        vendor.set(JvmVendorSpec.matching(libs.versions.java.vendor.get()))
+        languageVersion.set(JavaLanguageVersion.of(libs.versions.jdk.version.get()))
+        vendor.set(JvmVendorSpec.matching(libs.versions.jdk.vendor.get()))
     }
 
 	dependencies {
@@ -18,11 +18,15 @@ kotlin {
 }
 
 android {
-    namespace = "io.github.amamic1803.breakthrough"
-    compileSdk = libs.versions.android.compileSdk.get().toInt()
+    namespace = libs.versions.app.id.get()
+    compileSdk = libs.versions.android.sdk.get().toInt()
 
     defaultConfig {
         minSdk = libs.versions.android.minSdk.get().toInt()
+        targetSdk = libs.versions.android.sdk.get().toInt()
+        applicationId = libs.versions.app.id.get()
+        versionCode = libs.versions.app.versionCode.get().toInt()
+        versionName = libs.versions.app.version.get()
     }
     packaging {
         resources {
@@ -30,12 +34,12 @@ android {
         }
     }
     buildTypes {
-        getByName("release") {
+        release {
             isMinifyEnabled = false
         }
     }
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
+        sourceCompatibility = JavaVersion.toVersion(libs.versions.jdk.version.get())
+        targetCompatibility = JavaVersion.toVersion(libs.versions.jdk.version.get())
     }
 }
