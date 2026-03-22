@@ -98,7 +98,7 @@ jobs:
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
           echo $SIGNING_KEYSTORE_BASE64 | base64 -d > ./androidApp/breakthrough-keystore.jks
-          SIGNING_KEYSTORE_PATH="breakthrough-keystore.jks"
+          export SIGNING_KEYSTORE_PATH="breakthrough-keystore.jks"
           chmod +x ./gradlew
           ./gradlew packageReleaseDistributionForCurrentOS
 
