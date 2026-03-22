@@ -171,14 +171,14 @@ jobs:
       - name: Terminate if this version was already released
         if: steps.checkTag.outputs.exists == 'true'
         run: |
-          echo "v${{ steps.get_info.outputs.VERSION }} was already released!" >&2
+          echo "v${{ steps.find_info.outputs.VERSION }} was already released!" >&2
           exit 1
 
       - name: Create release
         uses: softprops/action-gh-release@v2
         with:
           body: |
-            ### **_${{ steps.get_info.outputs.NAME }}-v${{ steps.get_info.outputs.VERSION }}_**
+            ### **_${{ steps.find_info.outputs.NAME }}-v${{ steps.find_info.outputs.VERSION }}_**
           draft: false
           prerelease: false
           files: |
@@ -188,8 +188,8 @@ jobs:
             ./artifacts/${{ steps.find_info.outputs.NAME }}-v${{ steps.find_info.outputs.VERSION }}-linux-installer.deb
             ./artifacts/${{ steps.find_info.outputs.NAME }}-v${{ steps.find_info.outputs.VERSION }}-macos-installer.dmg
             ./artifacts/${{ steps.find_info.outputs.NAME }}-v${{ steps.find_info.outputs.VERSION }}-windows-installer.msi
-            ./artifacts/${{ steps.find_info.outputs.NAME }}-v${{ steps.get_info.outputs.VERSION }}.apk
-          name: v${{ steps.get_info.outputs.VERSION }}
-          tag_name: v${{ steps.get_info.outputs.VERSION }}
+            ./artifacts/${{ steps.find_info.outputs.NAME }}-v${{ steps.find_info.outputs.VERSION }}.apk
+          name: v${{ steps.find_info.outputs.VERSION }}
+          tag_name: v${{ steps.find_info.outputs.VERSION }}
           fail_on_unmatched_files: true
           token: ${{ secrets.GITHUB_TOKEN }}
