@@ -33,8 +33,17 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+    signingConfigs {
+        create("release") {
+            storeFile = file(providers.environmentVariable("SIGNING_KEYSTORE_PATH").orNull ?: ".")
+            storePassword = providers.environmentVariable("SIGNING_KEYSTORE_PASSWORD").orNull ?: ""
+            keyAlias = providers.environmentVariable("SIGNING_KEY_ALIAS").orNull ?: ""
+            keyPassword = providers.environmentVariable("SIGNING_KEY_PASSWORD").orNull ?: ""
+        }
+    }
     buildTypes {
         release {
+            signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = false
         }
     }

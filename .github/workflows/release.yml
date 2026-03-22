@@ -4,79 +4,182 @@ on: workflow_dispatch
 
 permissions:
   contents: write
-  discussions: write
-  packages: read
 
 jobs:
   build-jar:
-    name: Build JAR
+    name: Build JAR (${{ matrix.platform }})
     strategy:
       matrix:
-        platform: [windows-latest, ubuntu-latest, macos-latest]
+        os: [ ubuntu-latest, macos-latest, windows-latest ]
     runs-on: ${{ matrix.platform }}
+    defaults:
+      run:
+        shell: bash
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
 
-      - name: Build JAR
+      - name: Build JAR file
         run: |
-          
+          chmod +x ./gradlew
+          ./gradlew packageReleaseUberJarForCurrentOS
 
-      - name: Get build name & version
-        shell: bash
-        id: get_info
+      - name: Find JAR file
+        id: find_jar
         run: |
-          NAME=$(python build.py --name)
-          VERSION=$(python build.py --version)
+          PATH="./composeApp/build/compose/jars/"
+          FILE=$(basename "${PATH}*")
+          echo "PATH=${PATH}" >> $GITHUB_OUTPUT
+          echo "FILE=${FILE}" >> $GITHUB_OUTPUT
+
+      - name: Upload JAR artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: jar-${{ matrix.platform }}
+          path: ${{ steps.find_jar.outputs.PATH }}${{ steps.find_jar.outputs.FILE }}
+
+  build-installer:
+    name: Build native installer (${{ matrix.platform }})
+    strategy:
+      matrix:
+        os: [ ubuntu-latest, macos-latest, windows-latest ]
+    runs-on: ${{ matrix.platform }}
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Build installer file
+        run: |
+          chmod +x ./gradlew
+          ./gradlew packageReleaseDistributionForCurrentOS
+
+      - name: Find installer file
+        id: find_installer
+        run: |
+          PATH="./composeApp/build/compose/binaries/main-release/"
+          if [ "${{ matrix.platform }}" == "windows-latest" ]; then
+            PATH="${PATH}msi/"
+          elif [ "${{ matrix.platform }}" == "macos-latest" ]; then
+            PATH="${PATH}dmg/"
+          elif [ "${{ matrix.platform }}" == "ubuntu-latest" ]; then
+            PATH="${PATH}deb/"
+          fi
+          FILE=$(basename "${PATH}*")
+          echo "PATH=${PATH}" >> $GITHUB_OUTPUT
+          echo "FILE=${FILE}" >> $GITHUB_OUTPUT
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: installer-${{ matrix.platform }}
+          path: ${{ steps.find_installer.outputs.PATH }}${{ steps.find_installer.outputs.FILE }}
+
+  build-apk:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Build APK file
+        env:
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          SIGNING_KEYSTORE_PASSWORD: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          echo $SIGNING_KEYSTORE_BASE64 | base64 -d > ./androidApp/breakthrough-keystore.jks
+          SIGNING_KEYSTORE_PATH="breakthrough-keystore.jks"
+          chmod +x ./gradlew
+          ./gradlew packageReleaseDistributionForCurrentOS
+
+      - name: Find APK file
+        id: find_apk
+        run: |
+          PATH="./androidApp/build/outputs/apk/release/"
+          cd $PATH
+          FILE="*release.apk"
+          echo "PATH=${PATH}" >> $GITHUB_OUTPUT
+          echo "FILE=${FILE}" >> $GITHUB_OUTPUT
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: apk
+          path: ${{ steps.find_apk.outputs.PATH }}${{ steps.find_apk.outputs.FILE }}
+
+  create-release:
+    needs: [ build-jar, build-installer, build-apk ]
+    name: Create release
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Find app name and version
+        id: find_info
+        run: |
+          NAME=$(grep -m1 -E '^app-name[[:space:]]*=' ./gradle/libs.versions.toml | cut -d'"' -f2)
+          VERSION=$(grep -m1 '^app-version[[:space:]]*=' ./gradle/libs.versions.toml | cut -d'"' -f2)
           echo "NAME=${NAME}" >> $GITHUB_OUTPUT
           echo "VERSION=${VERSION}" >> $GITHUB_OUTPUT
 
-      - name: Build executable
-        run: python build.py
+      - name: Download build artifacts
+        uses: actions/download-artifact@v8
+        with:
+          path: ./artifacts
 
-      - name: Rename executable
-        shell: bash
-        run: mv "${{ steps.get_info.outputs.NAME }}-v${{ steps.get_info.outputs.VERSION }}.exe" "${{ steps.get_info.outputs.NAME }}-v${{ steps.get_info.outputs.VERSION }}-windows-x86_64.exe"
+      - name: Rename artifacts
+        run: |
+          mv ./artifacts/jar-ubuntu-latest/* ./artifacts/${{ steps.find_info.outputs.NAME }}-v${{ steps.find_info.outputs.VERSION }}-linux.jar
+          mv ./artifacts/jar-macos-latest/* ./artifacts/${{ steps.find_info.outputs.NAME }}-v${{ steps.find_info.outputs.VERSION }}-macos.jar
+          mv ./artifacts/jar-windows-latest/* ./artifacts/${{ steps.find_info.outputs.NAME }}-v${{ steps.find_info.outputs.VERSION }}-windows.jar
+          mv ./artifacts/installer-ubuntu-latest/* ./artifacts/${{ steps.find_info.outputs.NAME }}-v${{ steps.find_info.outputs.VERSION }}-linux-installer.deb
+          mv ./artifacts/installer-macos-latest/* ./artifacts/${{ steps.find_info.outputs.NAME }}-v${{ steps.find_info.outputs.VERSION }}-macos-installer.dmg
+          mv ./artifacts/installer-windows-latest/* ./artifacts/${{ steps.find_info.outputs.NAME }}-v${{ steps.find_info.outputs.VERSION }}-windows-installer.msi
+          mv ./artifacts/apk/* ./artifacts/${{ steps.find_info.outputs.NAME }}-v${{ steps.find_info.outputs.VERSION }}.apk
 
       - name: Check if this version was already released
-        uses: mukunku/tag-exists-action@v1.2.0
+        uses: mukunku/tag-exists-action@v1.7.0
         id: checkTag
         with:
-          tag: 'v${{ steps.get_info.outputs.VERSION }}'
+          tag: 'v${{ steps.find_info.outputs.VERSION }}'
 
       - name: Terminate if this version was already released
-        shell: bash
         if: steps.checkTag.outputs.exists == 'true'
         run: |
           echo "v${{ steps.get_info.outputs.VERSION }} was already released!" >&2
           exit 1
 
       - name: Create release
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v2
         with:
           body: |
             ### **_${{ steps.get_info.outputs.NAME }}-v${{ steps.get_info.outputs.VERSION }}_**
-            
-            ${{ steps.vt_results.outputs.RESULTS }}
           draft: false
           prerelease: false
           files: |
-            ${{ steps.get_info.outputs.NAME }}-v${{ steps.get_info.outputs.VERSION }}-windows-x86_64.exe
-            3D-Pinball-for-Windows-Space-Cadet.zip
-            Full-Tilt!-Pinball-Space-Cadet.zip
-            Full-Tilt!-Pinball-Skullduggery.zip
-            Full-Tilt!-Pinball-Dragon's-Keep.zip
-            Full-Tilt!-Pinball-2-Mad-Scientist.zip
-            Full-Tilt!-Pinball-2-Captain-Hero.zip
-            Full-Tilt!-Pinball-2-Alien-Daze.zip
+            ./artifacts/${{ steps.find_info.outputs.NAME }}-v${{ steps.find_info.outputs.VERSION }}-linux.jar
+            ./artifacts/${{ steps.find_info.outputs.NAME }}-v${{ steps.find_info.outputs.VERSION }}-macos.jar
+            ./artifacts/${{ steps.find_info.outputs.NAME }}-v${{ steps.find_info.outputs.VERSION }}-windows.jar
+            ./artifacts/${{ steps.find_info.outputs.NAME }}-v${{ steps.find_info.outputs.VERSION }}-linux-installer.deb
+            ./artifacts/${{ steps.find_info.outputs.NAME }}-v${{ steps.find_info.outputs.VERSION }}-macos-installer.dmg
+            ./artifacts/${{ steps.find_info.outputs.NAME }}-v${{ steps.find_info.outputs.VERSION }}-windows-installer.msi
+            ./artifacts/${{ steps.find_info.outputs.NAME }}-v${{ steps.get_info.outputs.VERSION }}.apk
           name: v${{ steps.get_info.outputs.VERSION }}
           tag_name: v${{ steps.get_info.outputs.VERSION }}
           fail_on_unmatched_files: true
           token: ${{ secrets.GITHUB_TOKEN }}
-
-  build-installer:
-
-  build-apk:
-
-  deploy:
