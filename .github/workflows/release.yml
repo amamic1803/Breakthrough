@@ -28,16 +28,21 @@ jobs:
       - name: Find JAR file
         id: find_jar
         run: |
-          PATH="./composeApp/build/compose/jars/"
-          FILE=$(basename "${PATH}*")
-          echo "PATH=${PATH}" >> $GITHUB_OUTPUT
+          DIR="./composeApp/build/compose/jars"
+          files=( "$DIR"/* )
+          if [ "${#files[@]}" -ne 1 ]; then
+            echo "Expected exactly 1 file in $DIR, found ${#files[@]}" >&2
+            exit 1
+          fi
+          FILE="${files[0]##*/}"
+          echo "PATH=${DIR}" >> $GITHUB_OUTPUT
           echo "FILE=${FILE}" >> $GITHUB_OUTPUT
 
       - name: Upload JAR artifact
         uses: actions/upload-artifact@v6
         with:
           name: jar-${{ matrix.platform }}
-          path: ${{ steps.find_jar.outputs.PATH }}${{ steps.find_jar.outputs.FILE }}
+          path: ${{ steps.find_jar.outputs.PATH }}/${{ steps.find_jar.outputs.FILE }}
 
   build-installer:
     name: Build native installer (${{ matrix.platform }})
@@ -61,23 +66,28 @@ jobs:
       - name: Find installer file
         id: find_installer
         run: |
-          PATH="./composeApp/build/compose/binaries/main-release/"
+          DIR="./composeApp/build/compose/binaries/main-release"
           if [ "${{ matrix.platform }}" == "windows-latest" ]; then
-            PATH="${PATH}msi/"
+            DIR="${DIR}/msi"
           elif [ "${{ matrix.platform }}" == "macos-latest" ]; then
-            PATH="${PATH}dmg/"
+            DIR="${DIR}/dmg"
           elif [ "${{ matrix.platform }}" == "ubuntu-latest" ]; then
-            PATH="${PATH}deb/"
+            DIR="${DIR}/deb"
           fi
-          FILE=$(basename "${PATH}*")
-          echo "PATH=${PATH}" >> $GITHUB_OUTPUT
+          files=( "$DIR"/* )
+          if [ "${#files[@]}" -ne 1 ]; then
+            echo "Expected exactly 1 file in $DIR, found ${#files[@]}" >&2
+            exit 1
+          fi
+          FILE="${files[0]##*/}"
+          echo "PATH=${DIR}" >> $GITHUB_OUTPUT
           echo "FILE=${FILE}" >> $GITHUB_OUTPUT
 
       - name: Upload installer artifact
         uses: actions/upload-artifact@v6
         with:
           name: installer-${{ matrix.platform }}
-          path: ${{ steps.find_installer.outputs.PATH }}${{ steps.find_installer.outputs.FILE }}
+          path: ${{ steps.find_installer.outputs.PATH }}/${{ steps.find_installer.outputs.FILE }}
 
   build-apk:
     name: Build Android APK
@@ -105,17 +115,17 @@ jobs:
       - name: Find APK file
         id: find_apk
         run: |
-          PATH="./androidApp/build/outputs/apk/release/"
-          cd $PATH
+          DIR="./androidApp/build/outputs/apk/release"
+          cd $DIR
           FILE="*release.apk"
-          echo "PATH=${PATH}" >> $GITHUB_OUTPUT
+          echo "PATH=${DIR}" >> $GITHUB_OUTPUT
           echo "FILE=${FILE}" >> $GITHUB_OUTPUT
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v6
         with:
           name: apk
-          path: ${{ steps.find_apk.outputs.PATH }}${{ steps.find_apk.outputs.FILE }}
+          path: ${{ steps.find_apk.outputs.PATH }}/${{ steps.find_apk.outputs.FILE }}
 
   create-release:
     needs: [ build-jar, build-installer, build-apk ]
