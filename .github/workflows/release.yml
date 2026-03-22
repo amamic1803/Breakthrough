@@ -10,7 +10,7 @@ jobs:
     name: Build JAR (${{ matrix.platform }})
     strategy:
       matrix:
-        os: [ ubuntu-latest, macos-latest, windows-latest ]
+        platform: [ ubuntu-latest, macos-latest, windows-latest ]
     runs-on: ${{ matrix.platform }}
     defaults:
       run:
@@ -43,7 +43,7 @@ jobs:
     name: Build native installer (${{ matrix.platform }})
     strategy:
       matrix:
-        os: [ ubuntu-latest, macos-latest, windows-latest ]
+        platform: [ ubuntu-latest, macos-latest, windows-latest ]
     runs-on: ${{ matrix.platform }}
     defaults:
       run:
