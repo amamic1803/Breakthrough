@@ -100,7 +100,7 @@ jobs:
           echo $SIGNING_KEYSTORE_BASE64 | base64 -d > ./androidApp/breakthrough-keystore.jks
           SIGNING_KEYSTORE_PATH="breakthrough-keystore.jks"
           chmod +x ./gradlew
-          ./gradlew packageReleaseDistributionForCurrentOS
+          ./gradlew assembleRelease
 
       - name: Find APK file
         id: find_apk
