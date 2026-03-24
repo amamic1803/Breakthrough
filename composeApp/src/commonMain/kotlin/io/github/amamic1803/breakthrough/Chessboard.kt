@@ -72,7 +72,10 @@ fun Chessboard(
     perspective: String = "white",
     boardState: List<String> = listOf("white-pawn", "black-pawn"),
     turnState: String = "white",
-    pieces: Map<String, ImageVector> = mapOf("black-pawn" to vectorResource(Res.drawable.black_pawn), "white-pawn" to vectorResource(Res.drawable.white_pawn)),
+    pieces: Map<String, ImageVector> = mapOf(
+        "black-pawn" to vectorResource(Res.drawable.black_pawn),
+        "white-pawn" to vectorResource(Res.drawable.white_pawn)
+    ),
     getAvailableMoves: (Pair<Int, Int>) -> List<Pair<Int, Int>>? = { _ -> null },
     movePiece: (Pair<Int, Int>, Pair<Int, Int>) -> Boolean = { _, _ -> false },
     paddingValues: PaddingValues = PaddingValues(20.dp)
@@ -86,6 +89,11 @@ fun Chessboard(
 
     // remember the painters for the pieces based on the provided ImageVectors
     val piecePainters = pieces.mapValues { rememberVectorPainter(it.value) }
+
+    // create separate painters for the dragged piece to allow for visual effects like scaling
+    // during drag (android caches painters so reusing piecePainters for both static and dragged
+    // pieces can cause issues with the visual effects)
+    val draggedPiecePainters = pieces.mapValues { rememberVectorPainter(it.value) }
 
     // states to hold various calculated dimensions
     var darkBorderThickness by remember { mutableStateOf(0f) }   // the actual thickness of the outer dark border
@@ -151,7 +159,8 @@ fun Chessboard(
                                 // move failed, check if the clicked tile is another piece of the current player to switch selection
                                 if (boardState[row * cols + col].startsWith(turnState)) {
                                     selectedPiece = row to col
-                                    highlightedTiles = getAvailableMoves(selectedPiece!!) ?: emptyList()
+                                    highlightedTiles =
+                                        getAvailableMoves(selectedPiece!!) ?: emptyList()
                                 } else {
                                     // clicked on an invalid tile, clear selection
                                     selectedPiece = null
@@ -193,9 +202,11 @@ fun Chessboard(
                             var dropCol = floor((draggedOffset.x - leftOffset) / tileSize).toInt()
                             var dropRow = floor((draggedOffset.y - topOffset) / tileSize).toInt()
                             if (perspective == "white") {
-                                dropRow = rows - 1 - dropRow  // flip the row index for white perspective
+                                dropRow =
+                                    rows - 1 - dropRow  // flip the row index for white perspective
                             } else {
-                                dropCol = cols - 1 - dropCol  // flip the column index for white perspective
+                                dropCol =
+                                    cols - 1 - dropCol  // flip the column index for white perspective
                             }
 
                             // an attempt to move selected piece
@@ -283,7 +294,10 @@ fun Chessboard(
                     val tileTop = topOffset + row * tileSize
                     val iconSize = Size(tileSize * 0.9f, tileSize * 0.9f)
 
-                    translate(left = tileLeft + (tileSize - iconSize.width) / 2f, top = tileTop + (tileSize - iconSize.height) / 2f) {
+                    translate(
+                        left = tileLeft + (tileSize - iconSize.width) / 2f,
+                        top = tileTop + (tileSize - iconSize.height) / 2f
+                    ) {
                         with(piecePainter) {
                             draw(size = iconSize)
                         }
@@ -294,15 +308,17 @@ fun Chessboard(
 
         if (draggedPiece != null) {
             // draw at finger position with nice offset so it feels "held"
-            val drawX = draggedOffset.x - tileSize / 2
-            val drawY = draggedOffset.y - tileSize / 2
             val pieceId = boardState[draggedPiece!!.first * cols + draggedPiece!!.second]
             if (pieceId.isNotEmpty()) {
-                val piecePainter = piecePainters[pieceId]
+                val piecePainter = draggedPiecePainters[pieceId]
                 if (piecePainter != null) {
-                    translate(left = drawX, top = drawY) {
+                    val iconSize = Size(tileSize * 1.15f, tileSize * 1.15f)
+                    translate(
+                        left = draggedOffset.x - iconSize.width / 2,
+                        top = draggedOffset.y - iconSize.height / 2
+                    ) {
                         with(piecePainter) {
-                            draw(size = Size(tileSize * 1.15f, tileSize * 1.15f))
+                            draw(size = iconSize)
                         }
                     }
                 }
@@ -335,40 +351,42 @@ fun Chessboard(
         }
 
         // highlight available moves to empty tiles
-        highlightedTiles.filter { (row, col) -> boardState[row * cols + col].isEmpty() }.forEach { (row, col) ->
-            var row = row
-            var col = col
-            if (perspective == "white") {
-                // flip the row index for white perspective
-                row = rows - 1 - row
-            } else {
-                // flip the column index for black perspective
-                col = cols - 1 - col
+        highlightedTiles.filter { (row, col) -> boardState[row * cols + col].isEmpty() }
+            .forEach { (row, col) ->
+                var row = row
+                var col = col
+                if (perspective == "white") {
+                    // flip the row index for white perspective
+                    row = rows - 1 - row
+                } else {
+                    // flip the column index for black perspective
+                    col = cols - 1 - col
+                }
+                drawRect(
+                    color = Color.Green.copy(alpha = 0.25f),
+                    topLeft = Offset(col * tileSize + leftOffset, row * tileSize + topOffset),
+                    size = Size(tileSize, tileSize)
+                )
             }
-            drawRect(
-                color = Color.Green.copy(alpha = 0.25f),
-                topLeft = Offset(col * tileSize + leftOffset, row * tileSize + topOffset),
-                size = Size(tileSize, tileSize)
-            )
-        }
 
         // highlight available moves to occupied tiles (captures)
-        highlightedTiles.filter { (row, col) -> boardState[row * cols + col].isNotEmpty() }.forEach { (row, col) ->
-            var row = row
-            var col = col
-            if (perspective == "white") {
-                // flip the row index for white perspective
-                row = rows - 1 - row
-            } else {
-                // flip the column index for black perspective
-                col = cols - 1 - col
+        highlightedTiles.filter { (row, col) -> boardState[row * cols + col].isNotEmpty() }
+            .forEach { (row, col) ->
+                var row = row
+                var col = col
+                if (perspective == "white") {
+                    // flip the row index for white perspective
+                    row = rows - 1 - row
+                } else {
+                    // flip the column index for black perspective
+                    col = cols - 1 - col
+                }
+                drawRect(
+                    color = Color.Red.copy(alpha = 0.25f),
+                    topLeft = Offset(col * tileSize + leftOffset, row * tileSize + topOffset),
+                    size = Size(tileSize, tileSize)
+                )
             }
-            drawRect(
-                color = Color.Red.copy(alpha = 0.25f),
-                topLeft = Offset(col * tileSize + leftOffset, row * tileSize + topOffset),
-                size = Size(tileSize, tileSize)
-            )
-        }
 
         // draw coordinate labels along the edges of the board
 
@@ -399,7 +417,8 @@ fun Chessboard(
             val yTop = (darkBorderThickness - measured.size.height) * 2f / 3f
             drawText(measured, topLeft = Offset(x, yTop))
             // bottom
-            val yBottom = size.height - darkBorderThickness + (darkBorderThickness - measured.size.height) / 3f
+            val yBottom =
+                size.height - darkBorderThickness + (darkBorderThickness - measured.size.height) / 3f
             drawText(measured, topLeft = Offset(x, yBottom))
         }
 
@@ -412,7 +431,8 @@ fun Chessboard(
             val xLeft = (darkBorderThickness - measured.size.width) * 2f / 3f
             drawText(measured, topLeft = Offset(xLeft, y))
             // right
-            val xRight = size.width - darkBorderThickness + (darkBorderThickness - measured.size.width) / 3f
+            val xRight =
+                size.width - darkBorderThickness + (darkBorderThickness - measured.size.width) / 3f
             drawText(measured, topLeft = Offset(xRight, y))
         }
     }

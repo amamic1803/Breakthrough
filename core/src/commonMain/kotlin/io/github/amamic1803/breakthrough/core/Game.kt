@@ -1,0 +1,267 @@
+package io.github.amamic1803.breakthrough.core
+
+class Game {
+    companion object {
+        /** The number of rows on the game board. Default is 8 for a standard chessboard. */
+        const val ROWS: Int = 8
+
+        /** The number of columns on the game board. Default is 8 for a standard chessboard. */
+        const val COLS: Int = 8
+    }
+
+    // which player's turn it is, true for white, false for black
+    var turn: Player = Player.WHITE
+
+    // todo: game over?
+
+    // bitboards to represent the positions of pieces for each player,
+    // where each bit corresponds to a square on the board (1 for occupied, 0 for empty)
+    // each row is represented by 8 bits (1 byte), so the least significant byte
+    // corresponds to the first row, the next byte to the second row, and so on
+    // the least significant bit is the left-bottom square (0,0) and
+    // the most significant bit is the top-right square (7,7)
+    var whitePieces: ULong = 0u
+    var blackPieces: ULong = 0u
+
+    /** Initializes a new game with the default starting positions for both players and sets the turn to white. */
+    constructor() {
+        reset()
+    }
+
+    /** Initializes a new game with the specified turn and piece positions. */
+    constructor(turn: Player, whitePieces: ULong, blackPieces: ULong) {
+        this.turn = turn
+        this.whitePieces = whitePieces
+        this.blackPieces = blackPieces
+    }
+
+    /** Resets the game to the initial state with pieces in their starting positions. */
+    fun reset() {
+        turn = Player.WHITE
+        whitePieces = 0x000000000000FFFFu
+        blackPieces = 0xFFFF000000000000u
+    }
+
+    /**
+     * Attempts to move a piece from its current location to a new location.
+     * @param move A Move object representing the source and destination positions of the piece to be moved.
+     * @return true if the move was successful, false if the move was invalid (e.g., wrong turn, invalid move, destination occupied by my own piece).
+     */
+    fun move(move: Move): Boolean {
+        val pieceMask = 1uL shl positionToIndex(move.src)
+        val dstMask = 1uL shl positionToIndex(move.dst)
+
+        var myPieces: ULong
+        var opponentPieces: ULong
+
+        if (turn == Player.WHITE) {
+            // check if the move is valid
+            if (move.dst.first != move.src.first + 1 || move.dst.second !in (move.src.second - 1..move.src.second + 1)) {
+                return false
+            }
+            myPieces = whitePieces
+            opponentPieces = blackPieces
+        } else {
+            // check if the move is valid
+            if (move.dst.first != move.src.first - 1 || move.dst.second !in (move.src.second - 1..move.src.second + 1)) {
+                return false
+            }
+            myPieces = blackPieces
+            opponentPieces = whitePieces
+        }
+
+        // check if the piece belongs to the current player
+        if ((myPieces and pieceMask) == 0uL) {
+            return false
+        }
+
+        // check that straight ahead destination isn't occupied by opponent's piece
+        if (move.dst.second == move.src.second && (opponentPieces and dstMask) != 0uL) {
+            return false
+        }
+
+        // check that destination isn't occupied by my own piece
+        if ((myPieces and dstMask) != 0uL) {
+            return false
+        }
+
+        // make the move
+        myPieces = (myPieces and pieceMask.inv()) or dstMask
+        opponentPieces = opponentPieces and dstMask.inv()
+        if (turn == Player.WHITE) {
+            whitePieces = myPieces
+            blackPieces = opponentPieces
+        } else {
+            blackPieces = myPieces
+            whitePieces = opponentPieces
+        }
+
+        // switch turns
+        turn = turn.opponent()
+
+        return true
+    }
+
+    /** Returns an iterator of valid moves for the piece at the given position, or null if there is no piece belonging to the current player at that position. The moves are generated based on the rules of the game, considering the current state of the board and the player's turn.
+     * @param piece A pair of integers representing the row and column of the piece for which to generate valid moves (row, column).
+     * @return An iterator of Move objects representing valid moves for the specified piece, or null if there is no piece belonging to the current player at that position.
+     */
+    fun moves(piece: Pair<Int, Int>): Iterator<Move>? {
+        val movesBitboard = movesBitboard(piece) ?: return null
+
+        return object : Iterator<Move> {
+            private var src = piece
+            private var dstIndex = movesBitboard.countTrailingZeroBits()
+            private var moveBits = movesBitboard shr dstIndex
+
+            override fun hasNext(): Boolean = moveBits != 0uL
+
+            override fun next(): Move {
+                while (true) {
+                    if (moveBits and 0x1uL == 0uL) {
+                        dstIndex++
+                        moveBits = moveBits shr 1
+                    } else {
+                        moveBits = moveBits shr 1
+                        return Move(src, indexToPosition(dstIndex++))
+                    }
+                }
+            }
+        }
+    }
+
+    /** Returns a bitboard representing the valid moves for the piece at the given position, or null if there is no piece belonging to the current player at that position. The bitboard is a 64-bit unsigned integer where each bit corresponds to a square on the board, and a bit is set to 1 if it represents a valid move for the specified piece.
+     * @param piece A pair of integers representing the row and column of the piece for which to generate valid moves (row, column).
+     * @return A ULong bitboard where bits set to 1 represent valid moves for the specified piece, or null if there is no piece belonging to the current player at that position.
+     */
+    fun movesBitboard(piece: Pair<Int, Int>): ULong? {
+        var myPieces: ULong
+        var opponentPieces: ULong
+        var nextRow: Int
+        if (turn == Player.WHITE) {
+            myPieces = whitePieces
+            opponentPieces = blackPieces
+            nextRow = piece.first + 1
+        } else {
+            myPieces = blackPieces
+            opponentPieces = whitePieces
+            nextRow = piece.first - 1
+        }
+
+        val pieceMask = 1uL shl positionToIndex(piece)
+
+        // check if the piece belongs to the current player
+        if ((myPieces and pieceMask) == 0uL) {
+            return null
+        }
+
+        var movesBitboard: ULong = 0u
+
+        val moveMask = 1uL shl positionToIndex(nextRow to piece.second)
+        if ((myPieces or opponentPieces) and moveMask == 0uL) {
+            movesBitboard = movesBitboard or moveMask
+        }
+        if (piece.second > 0) {
+            val moveMask2 = moveMask shr 1
+            if (myPieces and moveMask2 == 0uL) {
+                movesBitboard = movesBitboard or moveMask2
+            }
+        }
+        if (piece.second + 1 < COLS) {
+            val moveMask2 = moveMask shl 1
+            if (myPieces and moveMask2 == 0uL) {
+                movesBitboard = movesBitboard or moveMask2
+            }
+        }
+
+        return movesBitboard
+    }
+
+    /** Converts an index in the internal board representation to a corresponding board position represented as a pair of (row, column) indices.
+     * The board is represented as a one-dimensional list (bitboard) where the index is calculated based on the row and column.
+     * @param index An integer index corresponding to a position in the internal board representation.
+     * @return A pair of integers representing the row and column of the board position (row, column) corresponding to the given index.
+     */
+    private fun indexToPosition(index: Int): Pair<Int, Int> {
+        if (index !in 0 until ROWS * COLS) {
+            throw IllegalArgumentException("Index out of bounds")
+        }
+        return Pair(index / COLS, index % COLS)
+    }
+
+    /** Converts a board position represented as a pair of (row, column) indices to a corresponding index in the internal board representation.
+     * The board is represented as a one-dimensional list (bitboard) where the index is calculated based on the row and column.
+     * @param position A pair of integers representing the row and column of the board position (row, column).
+     * @return An integer index corresponding to the given board position in the internal representation.
+     */
+    private fun positionToIndex(position: Pair<Int, Int>): Int {
+        if (position.first !in 0 until ROWS || position.second !in 0 until COLS) {
+            throw IllegalArgumentException("Position out of bounds")
+        }
+        return position.first * COLS + position.second
+    }
+
+    /** Returns the player occupying the tile at the given position, or NONE if the tile is empty.
+     * @param position A pair of integers representing the row and column of the board position (row, column) to check.
+     * @return The Player occupying the specified tile, or NONE if the tile is empty.
+     */
+    fun tile(position: Pair<Int, Int>): Player {
+        val mask = 1uL shl positionToIndex(position)
+        return when {
+            (whitePieces and mask) != 0uL -> Player.WHITE
+            (blackPieces and mask) != 0uL -> Player.BLACK
+            else -> Player.NONE
+        }
+    }
+
+    /** Returns a copy of the current game state, allowing for modifications without affecting the original game.
+     * @param turn The turn to set in the copied game state. Defaults to the current turn of the original game.
+     * @param whitePieces The white pieces bitboard to set in the copied game state. Defaults to the current white pieces bitboard of the original game.
+     * @param blackPieces The black pieces bitboard to set in the copied game state. Defaults to the current black pieces bitboard of the original game.
+     * @return A new Game instance with the specified turn, white pieces, and black pieces. If any parameter is not provided, it will default to the corresponding value from the original game state.
+     */
+    fun copy(
+        turn: Player = this.turn,
+        whitePieces: ULong = this.whitePieces,
+        blackPieces: ULong = this.blackPieces
+    ) = Game(turn, whitePieces, blackPieces)
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other == null || this::class != other::class) return false
+
+        other as Game
+
+        if (turn != other.turn) return false
+        if (whitePieces != other.whitePieces) return false
+        if (blackPieces != other.blackPieces) return false
+
+        return true
+    }
+
+    override fun hashCode(): Int {
+        var result = turn.hashCode()
+        result = 31 * result + whitePieces.hashCode()
+        result = 31 * result + blackPieces.hashCode()
+        return result
+    }
+
+    override fun toString(): String {
+        val turnStr = turn.toString().lowercase()
+            .replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
+        var ret = "Game:\n  turn: $turnStr\n  board:\n"
+        for (row in (ROWS - 1) downTo 0) {
+            ret += "   "
+            for (col in 0 until COLS) {
+                val piece = when (tile(row to col)) {
+                    Player.WHITE -> "W"
+                    Player.BLACK -> "B"
+                    Player.NONE -> "."
+                }
+                ret += " $piece"
+            }
+            ret += "\n"
+        }
+        return ret
+    }
+}

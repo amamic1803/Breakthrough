@@ -1,7 +1,7 @@
 plugins {
-   alias(libs.plugins.androidApplication)
-   alias(libs.plugins.composeMultiplatform)
-   alias(libs.plugins.composeCompiler)
+    alias(libs.plugins.androidApplication)
+    alias(libs.plugins.composeMultiplatform)
+    alias(libs.plugins.composeCompiler)
 }
 
 kotlin {
@@ -10,11 +10,11 @@ kotlin {
         vendor.set(JvmVendorSpec.matching(libs.versions.jdk.vendor.get()))
     }
 
-	dependencies {
-		implementation(projects.composeApp)
+    dependencies {
+        implementation(projects.composeApp)
         implementation(libs.compose.uiToolingPreview)
         implementation(libs.androidx.activity.compose)
-	}
+    }
 }
 
 android {

@@ -17,7 +17,7 @@ kotlin {
     }
 
     android {
-        namespace = libs.versions.app.id.get() + ".androidLibrary"
+        namespace = libs.versions.app.id.get() + ".composeApp"
         compileSdk = libs.versions.android.sdk.get().toInt()
         minSdk = libs.versions.android.minSdk.get().toInt()
         compilerOptions {
@@ -28,14 +28,14 @@ kotlin {
         }
     }
 
-	jvm()
+    jvm()
 
     @OptIn(ExperimentalWasmDsl::class)
     wasmJs {
         browser()
         binaries.executable()
     }
-    
+
     sourceSets {
         commonMain.dependencies {
             implementation(libs.compose.runtime)
@@ -46,6 +46,8 @@ kotlin {
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.androidx.lifecycle.viewmodelCompose)
             implementation(libs.androidx.lifecycle.runtimeCompose)
+            implementation(projects.agents)
+            implementation(projects.core)
         }
         jvmMain.dependencies {
             implementation(compose.desktop.currentOs)
