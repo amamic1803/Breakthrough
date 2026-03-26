@@ -5,10 +5,10 @@ import io.github.amamic1803.breakthrough.core.Player
 
 class Mobility : Heuristic {
     companion object {
-        const val MINIMUM: Double = 0.0
-        const val MAXIMUM: Double = 2.0 * Game.COLS * 3.0
-        const val IDENTIFIER: String = "Mobility"
-        const val DESCRIPTION: String = "The number of legal moves available to the player."
+        private const val MINIMUM: Double = 0.0
+        private const val MAXIMUM: Double = 2.0 * Game.COLS * 3.0
+        private const val IDENTIFIER: String = "Mobility"
+        private const val DESCRIPTION: String = "The number of legal moves available to the player."
     }
 
     override fun minimum(): Double {

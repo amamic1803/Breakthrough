@@ -3,29 +3,33 @@ package io.github.amamic1803.breakthrough.agents.heuristics
 import io.github.amamic1803.breakthrough.core.Game
 import io.github.amamic1803.breakthrough.core.Player
 
+
 class Influence : Heuristic {
     companion object {
-        const val IDENTIFIER: String = "Influence"
-        const val DESCRIPTION: String = "The number of pieces the player has on the board, plus the number of legal moves available to the player."
+        private const val MINIMUM: Double = 0.0
+        private const val MAXIMUM: Double = 2.0 * Game.COLS * 3.0
+        private const val IDENTIFIER: String = "Influence"
+        private const val DESCRIPTION: String =
+            "The number of tiles the player's pieces can move to, including captures."
     }
 
     override fun minimum(): Double {
-        TODO("Not yet implemented")
+        return MINIMUM
     }
 
     override fun maximum(): Double {
-        TODO("Not yet implemented")
+        return MAXIMUM
     }
 
     override fun identifier(): String {
-        TODO("Not yet implemented")
+        return IDENTIFIER
     }
 
     override fun description(): String {
-        TODO("Not yet implemented")
+        return DESCRIPTION
     }
 
     override fun evaluate(gameState: Game, player: Player): Double {
-        return gameState.movesAllBitboard(player)?.countOneBits() ?: 0L.toDouble()
+        return gameState.movesAllBitboard(player)?.countOneBits()?.toDouble() ?: 0.0
     }
 }

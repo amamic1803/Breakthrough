@@ -6,10 +6,10 @@ import io.github.amamic1803.breakthrough.core.Player
 
 class Material : Heuristic {
     companion object {
-        const val MINIMUM: Double = 0.0
-        const val MAXIMUM: Double = 2.0 * Game.COLS
-        const val IDENTIFIER: String = "Material"
-        const val DESCRIPTION: String = "The number of pieces the player has on the board."
+        private const val MINIMUM: Double = 0.0
+        private const val MAXIMUM: Double = 2.0 * Game.COLS
+        private const val IDENTIFIER: String = "Material"
+        private const val DESCRIPTION: String = "The number of pieces the player has on the board."
     }
 
     override fun minimum(): Double {
@@ -30,8 +30,8 @@ class Material : Heuristic {
 
     override fun evaluate(gameState: Game, player: Player): Double {
         return when (player) {
-            Player.WHITE -> gameState.whitePieces.countOneBits().toDouble()
-            Player.BLACK -> gameState.blackPieces.countOneBits().toDouble()
+            Player.WHITE -> gameState.whitePiecesBitboard.countOneBits().toDouble()
+            Player.BLACK -> gameState.blackPiecesBitboard.countOneBits().toDouble()
             Player.NONE -> throw IllegalArgumentException("Player.NONE is not a valid player for evaluation")
         }
     }
