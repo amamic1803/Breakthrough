@@ -4,7 +4,8 @@ import io.github.amamic1803.breakthrough.agents.heuristics.Heuristic
 import io.github.amamic1803.breakthrough.core.Game
 import io.github.amamic1803.breakthrough.core.Move
 import io.github.amamic1803.breakthrough.core.Player
-import io.github.amamic1803.breakthrough.core.Status
+import kotlin.math.max
+import kotlin.math.min
 
 class Minimax(val depth: Int, val heuristic: Heuristic) : Agent {
     override fun identifier(): String {
@@ -12,32 +13,74 @@ class Minimax(val depth: Int, val heuristic: Heuristic) : Agent {
     }
 
     override fun selectMove(gameState: Game): Move {
+        val maximizingPlayer = gameState.turn
+        var bestMove: Move? = null
+        var bestValue = Double.NEGATIVE_INFINITY
+        val moves = gameState.movesAll(maximizingPlayer)
+            ?: throw IllegalStateException("No moves available for player $maximizingPlayer in state $gameState")
 
-    }
-
-    private fun maximizer(gameState: Game, depth: Int, alpha: Int, beta: Int): Int {
-        if (gameState.status() != Status.ONGOING) {
-            return when (gameState.status()) {
-                Status.WHITE_WINS -> if (gameState.turn == Player.WHITE) Int.MAX_VALUE else Int.MIN_VALUE
-                Status.BLACK_WINS -> if (gameState.turn == Player.BLACK) Int.MAX_VALUE else Int.MIN_VALUE
-                Status.ONGOING -> throw IllegalStateException("Game is still ongoing")
+        for (move in moves) {
+            val newGameState = gameState.copy()
+            newGameState.move(move)
+            val moveValue = minimax(newGameState, maximizingPlayer, depth = 1)
+            if (moveValue > bestValue) {
+                bestValue = moveValue
+                bestMove = move
             }
-        } else if (depth == 0) {
-            return heuristic.evaluate(gameState, gameState.turn)
-        } else {
-            var maxEval = Int.MIN_VALUE
-            for (move in gameState.moves()) {
-                val eval = minimizer(gameState.applyMove(move), depth - 1, alpha, beta)
-                maxEval = maxOf(maxEval, eval)
-                if (maxEval >= beta) {
-                    break
-                }
-                alpha = maxOf(alpha, maxEval)
-            }
-            return maxEval
         }
+
+        return bestMove
+            ?: throw IllegalStateException("No valid moves found for player $maximizingPlayer in state $gameState")
     }
 
-    private fun minimizer(gameState: Game, depth: Int, alpha: Int, beta: Int): Int {
+    private fun minimax(
+        gameState: Game,
+        maximizingPlayer: Player,
+        depth: Int = 0,
+        alpha: Double = Double.NEGATIVE_INFINITY,
+        beta: Double = Double.POSITIVE_INFINITY,
+    ): Double {
+
+        val winner = gameState.status().winner()
+        if (winner != null) {
+            return if (maximizingPlayer == winner) {
+                Double.POSITIVE_INFINITY
+            } else {
+                Double.NEGATIVE_INFINITY
+            }
+        }
+
+        if (depth == this.depth) {
+            return heuristic.evaluate(gameState, maximizingPlayer)
+        }
+
+        val moves = gameState.movesAll(gameState.turn)
+            ?: throw IllegalStateException("No moves available for player ${gameState.turn} in state $gameState")
+
+        if (maximizingPlayer == gameState.turn) {
+            var maxVal = Double.NEGATIVE_INFINITY
+            for (move in moves) {
+                val newGameState = gameState.copy()
+                newGameState.move(move)
+                val eval = minimax(newGameState, maximizingPlayer, depth + 1, maxVal, beta)
+                maxVal = max(maxVal, eval)
+                if (maxVal >= beta) {
+                    return beta
+                }
+            }
+            return maxVal
+        } else {
+            var minVal = Double.POSITIVE_INFINITY
+            for (move in moves) {
+                val newGameState = gameState.copy()
+                newGameState.move(move)
+                val eval = minimax(newGameState, maximizingPlayer, depth + 1, alpha, minVal)
+                minVal = min(minVal, eval)
+                if (minVal <= alpha) {
+                    return alpha
+                }
+            }
+            return minVal
+        }
     }
 }

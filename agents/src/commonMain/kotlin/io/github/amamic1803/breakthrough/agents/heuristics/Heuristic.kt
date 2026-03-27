@@ -11,12 +11,14 @@ interface Heuristic {
     /**
      * The minimum possible score that this heuristic can return.
      * This is used to normalize scores when combining multiple heuristics.
+     * It can be an estimate if it is hard to determine the exact minimum score.
      */
     fun minimum(): Double
 
     /**
      * The maximum possible score that this heuristic can return.
      * This is used to normalize scores when combining multiple heuristics.
+     * It can be an estimate if it is hard to determine the exact maximum score.
      */
     fun maximum(): Double
 
