@@ -212,10 +212,19 @@ fun Chessboard(
                         // check if the drag start is within the bounds of the tiles
                         if (col in 0 until cols && row in 0 until rows) {
                             // if the dragged piece belongs to the current player, select it and show highlights
+                            // otherwise, check if there is a selected piece that can move to the clicked location
+                            // if there is, treat it as a click (prevents user from accidentally dragging when they actually want to click to move a piece)
                             // otherwise, clear selection and highlights (dragging from an empty tile or opponent's piece deselects eventual previous selection, similar to click behavior)
                             if (board[row * cols + col].startsWith(turn)) {
                                 currentPiece = row to col
                                 highlightTiles = getMoves(currentPiece!!)
+                            } else if (currentPiece != null && highlightTiles.contains(row to col)) {
+                                if (move(currentPiece!!, row to col)) {
+                                    dragMotion =
+                                        false  // end the drag motion immediately since the piece has been moved
+                                    currentPiece = null
+                                    highlightTiles = emptyList()
+                                }
                             } else {
                                 currentPiece = null
                                 highlightTiles = emptyList()
@@ -228,9 +237,16 @@ fun Chessboard(
                     },
                     onDragEnd = {
                         dragMotion = false
+                        println("Drag ended at offset: $dragOffset")
                         if (readonly) return@detectDragGestures  // do nothing if readonly
                         if (currentPiece != null) {
                             val (row, col) = offsetToCoords(dragOffset.x, dragOffset.y)
+
+                            // dropped on the original tile, so leave the selection and highlight as is
+                            // this prevents accidental drags when user actually wants to click
+                            if (row to col == currentPiece) {
+                                return@detectDragGestures
+                            }
 
                             // check if the drop position is within the bounds of the tiles and
                             // attempt to move the piece there
