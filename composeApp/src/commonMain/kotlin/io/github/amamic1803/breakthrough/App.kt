@@ -6,7 +6,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.tooling.preview.Preview
 import io.github.amamic1803.breakthrough.pages.GamePage
 import io.github.amamic1803.breakthrough.pages.TitlePage
-import io.github.amamic1803.breakthrough.theme.AppTypography
+import io.github.amamic1803.breakthrough.theme.appTypography
 import io.github.amamic1803.breakthrough.theme.darkScheme
 import io.github.amamic1803.breakthrough.theme.lightScheme
 
@@ -23,7 +23,7 @@ fun App() {
 
     MaterialTheme(
         colorScheme = if (darkTheme) darkScheme else lightScheme,
-        typography = AppTypography
+        typography = appTypography()
     ) {
         when (page) {
             "title" -> TitlePage(page, setPage, changeTheme)

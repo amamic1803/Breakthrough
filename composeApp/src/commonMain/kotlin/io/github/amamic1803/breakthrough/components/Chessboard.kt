@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -88,6 +89,9 @@ fun Chessboard(
     // calculate the number of rows and columns based on the total tile count
     val rows = sqrt(tileCount.toDouble()).toInt()
     val cols = rows  // assuming a square board, cols = rows
+
+    // get the font family from the Material theme for drawing coordinate labels
+    val fontFamily = MaterialTheme.typography.labelMedium.fontFamily
 
     // remember the text measurer for measuring text size to be drawn on the canvas
     val textMeasurer = rememberTextMeasurer()
@@ -400,7 +404,8 @@ fun Chessboard(
         // draw coordinate labels along the edges of the board
         // set up font style for the labels
         val fontSize = (outerBorderThickness * 0.3f).sp / density
-        val textStyle = TextStyle(color = coordLabelsColor, fontSize = fontSize)
+        val textStyle =
+            TextStyle(color = coordLabelsColor, fontSize = fontSize, fontFamily = fontFamily)
         // construct coordinate lists based on the current perspective (white or black)
         val startLetter = 'A'
         val endLetter = startLetter + cols - 1

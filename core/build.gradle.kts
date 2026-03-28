@@ -35,3 +35,9 @@ kotlin {
         }
     }
 }
+
+// disable browser wasm test (there are no tests anyway,
+// and it must have a browser installed to run, which might not always be the case in CI)
+tasks.named("wasmJsBrowserTest") {
+    enabled = false
+}
