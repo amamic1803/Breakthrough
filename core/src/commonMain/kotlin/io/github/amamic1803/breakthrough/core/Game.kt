@@ -110,6 +110,10 @@ class Game {
      * @return true if the move was successful, false if the move was invalid (e.g., wrong turn, invalid move, destination occupied by my own piece).
      */
     fun move(move: Move): Boolean {
+        if (status() != Status.ONGOING) {
+            return false
+        }
+
         val pieceMask = 1uL shl positionToIndex(move.src)
         val dstMask = 1uL shl positionToIndex(move.dst)
 

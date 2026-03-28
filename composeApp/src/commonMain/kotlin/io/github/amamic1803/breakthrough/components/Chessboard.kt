@@ -60,6 +60,7 @@ import kotlin.math.sqrt
  * @param getMoves A function that takes the position of a piece (row, column) and returns a list of available moves for that piece, where each move is represented as a pair of (row, column) indices. This is used to determine which tiles to highlight when a piece is selected.
  * @param pieces A map of piece identifiers to their corresponding [ImageVector] icons for both white and black pieces. The keys should match the identifiers used in the [board] list.
  * @param paddingValues The padding around the chessboard.
+ * @param readonly If true, disables all interactions with the chessboard (clicks and drag-and-drop), making it effectively read-only. This can be used to display a static board state without allowing the user to change it.
  */
 @Composable
 @Preview
@@ -81,7 +82,8 @@ fun Chessboard(
         "black-pawn" to vectorResource(Res.drawable.black_pawn),
         "white-pawn" to vectorResource(Res.drawable.white_pawn)
     ),
-    paddingValues: PaddingValues = PaddingValues(0.dp)
+    paddingValues: PaddingValues = PaddingValues(0.dp),
+    readonly: Boolean = false
 ) {
     // calculate the number of rows and columns based on the total tile count
     val rows = sqrt(tileCount.toDouble()).toInt()
@@ -117,7 +119,7 @@ fun Chessboard(
     var dragOffset by remember { mutableStateOf(Offset(0f, 0f)) }
 
     // reset chessboard when the game changes (id changes), clearing selection and highlights
-    LaunchedEffect(id) {
+    LaunchedEffect(id, readonly) {
         currentPiece = null
         highlightTiles = emptyList()
         dragMotion = false
@@ -162,6 +164,7 @@ fun Chessboard(
             .pointerInput(perspective, board, turn) {
                 // click
                 detectTapGestures { offset ->
+                    if (readonly) return@detectTapGestures  // do nothing if readonly
                     val (row, col) = offsetToCoords(offset.x, offset.y)
                     // check if the click is within the bounds of the tiles
                     if (col in 0 until cols && row in 0 until rows) {
@@ -204,6 +207,7 @@ fun Chessboard(
                     onDragStart = { offset ->
                         dragMotion = true
                         dragOffset = offset
+                        if (readonly) return@detectDragGestures  // do nothing if readonly
                         val (row, col) = offsetToCoords(offset.x, offset.y)
                         // check if the drag start is within the bounds of the tiles
                         if (col in 0 until cols && row in 0 until rows) {
@@ -224,6 +228,7 @@ fun Chessboard(
                     },
                     onDragEnd = {
                         dragMotion = false
+                        if (readonly) return@detectDragGestures  // do nothing if readonly
                         if (currentPiece != null) {
                             val (row, col) = offsetToCoords(dragOffset.x, dragOffset.y)
 
@@ -323,7 +328,7 @@ fun Chessboard(
         // highlight the currently selected piece
         if (currentPiece != null) {
             val (row, col) = normalizeCoords(currentPiece!!.first, currentPiece!!.second)
-            val strokeThickness = tileSize * 0.035f
+            val strokeThickness = tileSize * 0.05f
             drawRect(
                 color = Color(255, 255, 255, 255),
                 topLeft = Offset(
@@ -346,7 +351,7 @@ fun Chessboard(
             val (row, col) = normalizeCoords(row, col)
             if (hover) {
                 drawRect(
-                    color = color.copy(alpha = 0.5f),
+                    color = color.copy(alpha = 0.75f),
                     topLeft = Offset(
                         leftOffset + col * tileSize,
                         topOffset + row * tileSize
@@ -363,7 +368,7 @@ fun Chessboard(
                     radius = tileSize * 0.15f,
                 )
             } else {
-                val strokeThickness = tileSize * 0.035f
+                val strokeThickness = tileSize * 0.05f
                 drawRect(
                     color = color,
                     topLeft = Offset(
