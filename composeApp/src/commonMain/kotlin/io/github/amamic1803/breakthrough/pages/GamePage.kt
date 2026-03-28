@@ -124,7 +124,7 @@ fun GamePage(page: String = "game", setPage: (String) -> Unit = {}, changeTheme:
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val titleMedium = MaterialTheme.typography.titleMedium
-    val scoreText = "$whiteWins ∶ $blackWins"
+    val scoreText = "$whiteWins - $blackWins"
     val scoreWidth = remember(textMeasurer, density, scoreText, titleMedium) {
         with(density) {
             textMeasurer.measure(
