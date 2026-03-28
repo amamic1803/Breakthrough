@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContentPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,6 +23,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import breakthrough.composeapp.generated.resources.Res
@@ -114,49 +120,159 @@ fun GamePage(page: String = "game", setPage: (String) -> Unit = {}, changeTheme:
         }
     }
 
+    // calculate the width of the score text
+    val textMeasurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val titleMedium = MaterialTheme.typography.titleMedium
+    val scoreText = "$whiteWins ∶ $blackWins"
+    val scoreWidth = remember(textMeasurer, density, scoreText, titleMedium) {
+        with(density) {
+            textMeasurer.measure(
+                text = scoreText,
+                style = TextStyle(
+                    fontFamily = titleMedium.fontFamily,
+                    fontSize = titleMedium.fontSize,
+                    fontWeight = titleMedium.fontWeight,
+                    lineHeight = titleMedium.lineHeight,
+                    letterSpacing = titleMedium.letterSpacing
+                )
+            ).size.width.toDp()
+        }
+    }
+    var scoreParentWidth by remember { mutableStateOf(0.dp) }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .safeContentPadding()
             .background(MaterialTheme.colorScheme.surface),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween
+        verticalArrangement = Arrangement.Top
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            BackButton(onClick = { setPage("title") })
+        // prevent rendering before the game is initialized
+        if (board.size != Game.ROWS * Game.COLS) {
+            Text(
+                text = "Loading...",
+                fontFamily = MaterialTheme.typography.titleMedium.fontFamily,
+                fontSize = MaterialTheme.typography.titleMedium.fontSize,
+                fontWeight = MaterialTheme.typography.titleMedium.fontWeight,
+                lineHeight = MaterialTheme.typography.titleMedium.lineHeight,
+                letterSpacing = MaterialTheme.typography.titleMedium.letterSpacing,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(20.dp)
+            )
+        } else {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)
+                modifier = Modifier.fillMaxWidth().padding(10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                RestartButton(onClick = reset)
-                ReverseButton(onClick = changePerspective)
-                ChangeThemeButton(onClick = changeTheme)
+                BackButton(onClick = { setPage("title") })
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)
+                ) {
+                    RestartButton(onClick = reset)
+                    ReverseButton(onClick = changePerspective)
+                    ChangeThemeButton(onClick = changeTheme)
+                }
             }
-        }
-        Row() {
-            Image(
-                imageVector = vectorResource(Res.drawable.white_pawn),
-                contentDescription = "Title Logo",
-                modifier = Modifier.width(60.dp).aspectRatio(1f)
-            )
-            Text("$whiteWins : $blackWins")
-            Image(
-                imageVector = vectorResource(Res.drawable.black_pawn),
-                contentDescription = "Title Logo",
-                modifier = Modifier.width(60.dp).aspectRatio(1f)
-            )
-        }
-        Column(
-            modifier = Modifier
-                .background(MaterialTheme.colorScheme.surface)
-                .safeContentPadding()
-                .fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            // prevent chessboard from rendering before the game is initialized
-            if (board.size == Game.ROWS * Game.COLS) {
+
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.SpaceEvenly
+            ) {
+                FlowRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(10.dp)
+                        .onSizeChanged { size ->
+                            scoreParentWidth = with(density) {
+                                size.width.toDp()
+                            }
+                        },
+                    horizontalArrangement = Arrangement.spacedBy(
+                        10.dp,
+                        Alignment.CenterHorizontally
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
+                    maxItemsInEachRow = 2
+                ) {
+                    Row(
+                        modifier = Modifier.background(
+                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            shape = RoundedCornerShape(12.dp)
+                        ).padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = if (gameOver) {
+                                "Winner"
+                            } else {
+                                "Turn"
+                            },
+                            fontSize = MaterialTheme.typography.titleMedium.fontSize,
+                            fontWeight = MaterialTheme.typography.titleMedium.fontWeight,
+                            lineHeight = MaterialTheme.typography.titleMedium.lineHeight,
+                            letterSpacing = MaterialTheme.typography.titleMedium.letterSpacing,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(start = 5.dp)
+                        )
+                        Image(
+                            imageVector = if (gameOver) {
+                                when (game.status()) {
+                                    Status.WHITE_WINS -> vectorResource(Res.drawable.white_pawn)
+                                    Status.BLACK_WINS -> vectorResource(Res.drawable.black_pawn)
+                                    else -> throw IllegalStateException("Invalid game status")
+                                }
+                            } else if (turn == "white") {
+                                vectorResource(Res.drawable.white_pawn)
+                            } else {
+                                vectorResource(Res.drawable.black_pawn)
+                            },
+                            contentDescription = "Title Logo",
+                            modifier = Modifier.width(60.dp).aspectRatio(1f)
+                        )
+                    }
+
+                    FlowRow(
+                        modifier = Modifier.background(
+                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            shape = RoundedCornerShape(12.dp)
+                        ).padding(10.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalArrangement = Arrangement.spacedBy(
+                            10.dp,
+                            Alignment.CenterVertically
+                        ),
+                        itemVerticalAlignment = Alignment.CenterVertically,
+                        maxItemsInEachRow = if (60.dp + 60.dp + 10.dp + 10.dp + scoreWidth > scoreParentWidth) {
+                            1
+                        } else {
+                            3
+                        }
+                    ) {
+                        Image(
+                            imageVector = vectorResource(Res.drawable.white_pawn),
+                            contentDescription = "Title Logo",
+                            modifier = Modifier.width(60.dp).aspectRatio(1f)
+                        )
+                        Text(
+                            text = scoreText,
+                            fontFamily = MaterialTheme.typography.titleMedium.fontFamily,
+                            fontSize = MaterialTheme.typography.titleMedium.fontSize,
+                            fontWeight = MaterialTheme.typography.titleMedium.fontWeight,
+                            lineHeight = MaterialTheme.typography.titleMedium.lineHeight,
+                            letterSpacing = MaterialTheme.typography.titleMedium.letterSpacing,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Image(
+                            imageVector = vectorResource(Res.drawable.black_pawn),
+                            contentDescription = "Title Logo",
+                            modifier = Modifier.width(60.dp).aspectRatio(1f)
+                        )
+                    }
+                }
+
                 Chessboard(
                     id = gameId,
                     perspective = perspective,
@@ -166,8 +282,6 @@ fun GamePage(page: String = "game", setPage: (String) -> Unit = {}, changeTheme:
                     getMoves = getMoves,
                     readonly = gameOver
                 )
-            } else {
-                Text("Loading...")
             }
         }
     }

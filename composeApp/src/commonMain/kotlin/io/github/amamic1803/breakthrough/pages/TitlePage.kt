@@ -17,6 +17,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import breakthrough.composeapp.generated.resources.Res
@@ -56,7 +58,10 @@ fun TitlePage(
                 contentDescription = "Title Logo",
                 modifier = Modifier.fillMaxHeight(0.5f).aspectRatio(1f)
             )
-            Button(onClick = { setPage("game") }) {
+            Button(
+                onClick = { setPage("game") },
+                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
+            ) {
                 Text("Start Game")
             }
         }
