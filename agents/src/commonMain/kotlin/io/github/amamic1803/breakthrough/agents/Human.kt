@@ -9,6 +9,6 @@ class Human : Agent {
     }
 
     override fun selectMove(gameState: Game): Move {
-        TODO("Not yet implemented")
+        throw NotImplementedError("Human agent can't select moves programmatically as moves are made by user input. This method should not be called for Human agent.")
     }
 }

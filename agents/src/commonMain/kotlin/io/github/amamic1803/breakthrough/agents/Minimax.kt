@@ -14,7 +14,7 @@ class Minimax(val depth: Int, val heuristic: Heuristic) : Agent {
 
     override fun selectMove(gameState: Game): Move {
         val maximizingPlayer = gameState.turn
-        var bestMove: Move? = null
+        val bestMoves: MutableList<Move> = mutableListOf()
         var bestValue = Double.NEGATIVE_INFINITY
         val moves = gameState.movesAll(maximizingPlayer)
             ?: throw IllegalStateException("No moves available for player $maximizingPlayer in state $gameState")
@@ -23,13 +23,16 @@ class Minimax(val depth: Int, val heuristic: Heuristic) : Agent {
             val newGameState = gameState.copy()
             newGameState.move(move)
             val moveValue = minimax(newGameState, maximizingPlayer, depth = 1)
-            if (moveValue > bestValue) {
+            if (moveValue == bestValue) {
+                bestMoves.add(move)
+            } else if (moveValue > bestValue) {
                 bestValue = moveValue
-                bestMove = move
+                bestMoves.clear()
+                bestMoves.add(move)
             }
         }
 
-        return bestMove
+        return bestMoves.randomOrNull()
             ?: throw IllegalStateException("No valid moves found for player $maximizingPlayer in state $gameState")
     }
 

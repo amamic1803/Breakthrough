@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContentPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
@@ -39,12 +40,17 @@ import breakthrough.composeapp.generated.resources.white_pawn
 import io.github.amamic1803.breakthrough.agents.Agent
 import io.github.amamic1803.breakthrough.agents.Human
 import io.github.amamic1803.breakthrough.agents.Minimax
+import io.github.amamic1803.breakthrough.agents.Random
 import io.github.amamic1803.breakthrough.agents.heuristics.SidesProximity
 import io.github.amamic1803.breakthrough.components.ChangeThemeButton
 import org.jetbrains.compose.resources.vectorResource
 
 
-private val agents = listOf(Human(), Minimax(5, heuristic = SidesProximity()))
+private val agents = listOf(
+    Human(),
+    Random(),
+    Minimax(5, heuristic = SidesProximity())
+)
 
 
 @Composable
@@ -56,7 +62,9 @@ fun TitlePage(
     agentWhite: Agent = Human(),
     setAgentWhite: (Agent) -> Unit = {},
     agentBlack: Agent = Human(),
-    setAgentBlack: (Agent) -> Unit = {}
+    setAgentBlack: (Agent) -> Unit = {},
+    autoRestart: Boolean = false,
+    setAutoRestart: (Boolean) -> Unit = {}
 ) {
     Column(
         modifier = Modifier
@@ -118,6 +126,19 @@ fun TitlePage(
                     selectedAgent = agentBlack,
                     onAgentSelected = { agent -> setAgentBlack(agent) }
                 )
+            }
+            if (agentWhite !is Human && agentBlack !is Human) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(bottom = 16.dp)
+                ) {
+                    Checkbox(
+                        checked = autoRestart,
+                        onCheckedChange = { setAutoRestart(!autoRestart) },
+                        modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
+                    )
+                    Text("Auto restart")
+                }
             }
         }
     }

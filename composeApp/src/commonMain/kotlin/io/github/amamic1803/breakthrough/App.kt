@@ -24,9 +24,12 @@ fun App() {
     val setPage = { newPage: String -> page = newPage }
 
     var agentWhite: Agent by remember { mutableStateOf(Human()) }
-    var agentBlack: Agent by remember { mutableStateOf(Human()) }
     val setAgentWhite = { agent: Agent -> agentWhite = agent }
+    var agentBlack: Agent by remember { mutableStateOf(Human()) }
     val setAgentBlack = { agent: Agent -> agentBlack = agent }
+
+    var autoRestart by remember { mutableStateOf(false) }
+    val setAutoRestart = { newAutoRestart: Boolean -> autoRestart = newAutoRestart }
 
     MaterialTheme(
         colorScheme = if (darkTheme) darkScheme else lightScheme,
@@ -40,10 +43,12 @@ fun App() {
                 agentWhite,
                 setAgentWhite,
                 agentBlack,
-                setAgentBlack
+                setAgentBlack,
+                autoRestart,
+                setAutoRestart
             )
 
-            "game" -> GamePage(page, setPage, changeTheme, agentWhite, agentBlack)
+            "game" -> GamePage(page, setPage, changeTheme, agentWhite, agentBlack, autoRestart)
         }
     }
 }

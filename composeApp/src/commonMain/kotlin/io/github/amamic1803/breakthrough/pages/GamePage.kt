@@ -43,6 +43,8 @@ import io.github.amamic1803.breakthrough.core.Game
 import io.github.amamic1803.breakthrough.core.Move
 import io.github.amamic1803.breakthrough.core.Player
 import io.github.amamic1803.breakthrough.core.Status
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.vectorResource
 
 
@@ -53,13 +55,15 @@ fun GamePage(
     setPage: (String) -> Unit = {},
     changeTheme: () -> Unit = {},
     agentWhite: Agent = Human(),
-    agentBlack: Agent = Human()
+    agentBlack: Agent = Human(),
+    autoRestart: Boolean = false
 ) {
     var perspective by remember { mutableStateOf("white") }
     var gameId by remember { mutableStateOf(0) }
     var game by remember { mutableStateOf(Game()) }
     var board by remember { mutableStateOf<List<String>>(emptyList()) }
     var turn by remember { mutableStateOf("white") }
+    var aiTurn by remember { mutableStateOf(false) }
     var gameOver by remember { mutableStateOf(false) }
     var whiteWins by remember { mutableStateOf(0) }
     var blackWins by remember { mutableStateOf(0) }
@@ -82,18 +86,26 @@ fun GamePage(
         board = newBoard
     }
     val updateTurn = {
-        turn = when (game.turn) {
-            Player.WHITE -> "white"
-            Player.BLACK -> "black"
-            else -> ""
+        when (game.turn) {
+            Player.WHITE -> {
+                turn = "white"
+                aiTurn = agentWhite !is Human
+            }
+
+            Player.BLACK -> {
+                turn = "black"
+                aiTurn = agentBlack !is Human
+            }
+
+            else -> {}
         }
     }
     val reset = {
         game.reset()
         gameId++
         gameOver = false
-        updateTurn()
         updateBoard()
+        updateTurn()
     }
     val move = { piece: Pair<Int, Int>, dst: Pair<Int, Int> ->
         val result = game.move(Move(piece, dst))
@@ -104,11 +116,17 @@ fun GamePage(
                 Status.WHITE_WINS -> {
                     gameOver = true
                     whiteWins++
+                    if (autoRestart) {
+                        reset()
+                    }
                 }
 
                 Status.BLACK_WINS -> {
                     gameOver = true
                     blackWins++
+                    if (autoRestart) {
+                        reset()
+                    }
                 }
 
                 else -> {}
@@ -126,6 +144,28 @@ fun GamePage(
             whiteWins = 0
             blackWins = 0
         }
+    }
+
+    LaunchedEffect(page, gameId, turn, aiTurn, gameOver, agentWhite, agentBlack) {
+        if (page != "game" || gameOver || !aiTurn) return@LaunchedEffect
+
+        val turnAtStart = game.turn
+        val gameIdAtStart = gameId
+        val agent = when (turnAtStart) {
+            Player.WHITE -> agentWhite
+            Player.BLACK -> agentBlack
+            else -> null
+        } ?: return@LaunchedEffect
+
+        val selectedMove = withContext(Dispatchers.Default) {
+            agent.selectMove(game)
+        }
+
+        if (page != "game" || gameOver || gameId != gameIdAtStart || game.turn != turnAtStart) {
+            return@LaunchedEffect
+        }
+
+        move(selectedMove.src, selectedMove.dst)
     }
 
     // calculate the width of the score text
@@ -288,7 +328,7 @@ fun GamePage(
                     turn = turn,
                     move = move,
                     getMoves = getMoves,
-                    readonly = gameOver
+                    readonly = gameOver || aiTurn
                 )
             }
         }
