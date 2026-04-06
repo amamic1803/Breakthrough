@@ -32,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import breakthrough.composeapp.generated.resources.Res
 import breakthrough.composeapp.generated.resources.black_pawn
 import breakthrough.composeapp.generated.resources.white_pawn
+import io.github.amamic1803.breakthrough.agents.Agent
+import io.github.amamic1803.breakthrough.agents.Human
 import io.github.amamic1803.breakthrough.components.BackButton
 import io.github.amamic1803.breakthrough.components.ChangeThemeButton
 import io.github.amamic1803.breakthrough.components.Chessboard
@@ -46,7 +48,13 @@ import org.jetbrains.compose.resources.vectorResource
 
 @Composable
 @Preview
-fun GamePage(page: String = "game", setPage: (String) -> Unit = {}, changeTheme: () -> Unit = {}) {
+fun GamePage(
+    page: String = "game",
+    setPage: (String) -> Unit = {},
+    changeTheme: () -> Unit = {},
+    agentWhite: Agent = Human(),
+    agentBlack: Agent = Human()
+) {
     var perspective by remember { mutableStateOf("white") }
     var gameId by remember { mutableStateOf(0) }
     var game by remember { mutableStateOf(Game()) }

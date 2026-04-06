@@ -9,7 +9,7 @@ import kotlin.math.min
 
 class Minimax(val depth: Int, val heuristic: Heuristic) : Agent {
     override fun identifier(): String {
-        return "Minimax(depth=$depth, heuristic=${heuristic.identifier()})"
+        return "Minimax(d=$depth, h=${heuristic.identifier()})"
     }
 
     override fun selectMove(gameState: Game): Move {

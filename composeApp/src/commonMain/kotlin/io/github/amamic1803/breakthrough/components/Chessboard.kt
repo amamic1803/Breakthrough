@@ -241,7 +241,6 @@ fun Chessboard(
                     },
                     onDragEnd = {
                         dragMotion = false
-                        println("Drag ended at offset: $dragOffset")
                         if (readonly) return@detectDragGestures  // do nothing if readonly
                         if (currentPiece != null) {
                             val (row, col) = offsetToCoords(dragOffset.x, dragOffset.y)
