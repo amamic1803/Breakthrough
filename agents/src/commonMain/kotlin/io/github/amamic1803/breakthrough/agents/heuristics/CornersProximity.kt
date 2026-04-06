@@ -5,7 +5,7 @@ import io.github.amamic1803.breakthrough.core.Player
 import kotlin.math.min
 
 
-class CornersProximity : Heuristic {
+class CornersProximity : Heuristic() {
     companion object {
         // minimum and maximum values are hand calculated for 8x8 board
         private const val MINIMUM =
@@ -47,5 +47,19 @@ class CornersProximity : Heuristic {
                 firstRev + secondRev  // top right corner
             ))
         }
+    }
+
+    override fun copy(): CornersProximity {
+        return CornersProximity()
+    }
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other == null || this::class != other::class) return false
+        return true
+    }
+
+    override fun hashCode(): Int {
+        return this::class.hashCode()
     }
 }

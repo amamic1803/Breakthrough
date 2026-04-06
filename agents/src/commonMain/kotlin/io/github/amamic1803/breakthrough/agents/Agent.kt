@@ -21,4 +21,17 @@ interface Agent {
      * @return The move selected by the agent.
      */
     fun selectMove(gameState: Game): Move
+
+    /**
+     * Determines whether this agent is equal to another object.
+     * @param other The object to compare with this agent.
+     * @return true if the other object is an Agent equal to this one, false otherwise.
+     */
+    override fun equals(other: Any?): Boolean
+
+    /**
+     * Returns a hash code value for the agent.
+     * @return A hash code value for this agent.
+     */
+    override fun hashCode(): Int
 }

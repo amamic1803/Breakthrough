@@ -13,6 +13,7 @@ kotlin {
 dependencies {
     implementation(projects.core)
     implementation(projects.agents)
+    implementation(libs.kotlinx.coroutinesCore)
 }
 
 application {

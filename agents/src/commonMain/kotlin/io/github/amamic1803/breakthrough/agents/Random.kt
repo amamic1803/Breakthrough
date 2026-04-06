@@ -14,4 +14,14 @@ class Random : Agent {
         return moves.randomOrNull()
             ?: throw IllegalStateException("No moves available for player ${gameState.turn} in state $gameState")
     }
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other == null || this::class != other::class) return false
+        return true
+    }
+
+    override fun hashCode(): Int {
+        return this::class.hashCode()
+    }
 }

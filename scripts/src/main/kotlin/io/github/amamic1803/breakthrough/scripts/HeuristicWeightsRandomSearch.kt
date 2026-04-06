@@ -1,0 +1,63 @@
+package io.github.amamic1803.breakthrough.scripts
+
+import io.github.amamic1803.breakthrough.agents.Minimax
+import io.github.amamic1803.breakthrough.agents.heuristics.CentreProximity
+import io.github.amamic1803.breakthrough.agents.heuristics.Combined
+import io.github.amamic1803.breakthrough.agents.heuristics.CornersProximity
+import io.github.amamic1803.breakthrough.agents.heuristics.Influence
+import io.github.amamic1803.breakthrough.agents.heuristics.LineCompletion
+import io.github.amamic1803.breakthrough.agents.heuristics.Material
+import io.github.amamic1803.breakthrough.agents.heuristics.Mobility
+import io.github.amamic1803.breakthrough.agents.heuristics.OwnBackRankCount
+import io.github.amamic1803.breakthrough.agents.heuristics.SidesProximity
+import io.github.amamic1803.breakthrough.agents.heuristics.VictoryRankProximity
+import io.github.amamic1803.breakthrough.scripts.benchmark.Benchmark
+import kotlin.random.Random
+
+
+fun main() {
+    val depth = 3
+    val simulations = 100
+    val heuristic = Combined(
+        Pair(CentreProximity(), 0.1),
+        Pair(CornersProximity(), 0.1),
+        Pair(Influence(), 0.1),
+        Pair(LineCompletion(), 0.1),
+        Pair(Material(), 0.1),
+        Pair(Mobility(), 0.1),
+        Pair(OwnBackRankCount(), 0.1),
+        Pair(SidesProximity(), 0.1),
+        Pair(VictoryRankProximity(), 0.1)
+    )
+    var bestHeuristic = heuristic.copy()
+    val printWeights = { h: Combined ->
+        print(h.heuristics.map { it.second }.toList())
+    }
+    printWeights(bestHeuristic)
+    println()
+
+    var c = 0
+    while (true) {
+        for (i in heuristic.heuristics.indices) {
+            heuristic.heuristics[i] = heuristic.heuristics[i].first to Random.nextDouble(-1.0, 1.0)
+        }
+
+        print("Iteration $c: ")
+        printWeights(heuristic)
+
+        val agent1 = Minimax(depth = depth, heuristic = heuristic)
+        val agent2 = Minimax(depth = depth, heuristic = bestHeuristic)
+
+        val benchmark = Benchmark(agent1, agent2, n = simulations)
+        benchmark.run()
+
+        println(" - ${benchmark.wins1} / ${benchmark.wins2}")
+
+        if (benchmark.wins1.toDouble() / simulations.toDouble() >= 0.6) {
+            bestHeuristic = heuristic.copy()
+            printWeights(bestHeuristic)
+        }
+
+        c++
+    }
+}

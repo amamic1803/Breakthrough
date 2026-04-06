@@ -3,7 +3,7 @@ package io.github.amamic1803.breakthrough.agents.heuristics
 import io.github.amamic1803.breakthrough.core.Game
 import io.github.amamic1803.breakthrough.core.Player
 
-class Mobility : Heuristic {
+class Mobility : Heuristic() {
     companion object {
         private const val MINIMUM: Double = 0.0
         private const val MAXIMUM: Double = 2.0 * Game.COLS * 3.0
@@ -29,5 +29,19 @@ class Mobility : Heuristic {
 
     override fun evaluate(gameState: Game, player: Player): Double {
         return gameState.movesAll(player)?.asSequence()?.count()?.toDouble() ?: 0.0
+    }
+
+    override fun copy(): Mobility {
+        return Mobility()
+    }
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other == null || this::class != other::class) return false
+        return true
+    }
+
+    override fun hashCode(): Int {
+        return this::class.hashCode()
     }
 }

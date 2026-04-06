@@ -5,7 +5,7 @@ import io.github.amamic1803.breakthrough.core.Player
 import kotlin.math.abs
 
 
-class CentreProximity : Heuristic {
+class CentreProximity : Heuristic() {
     companion object {
         // minimum and maximum values are hand calculated for 8x8 board
         private const val MINIMUM =
@@ -37,5 +37,19 @@ class CentreProximity : Heuristic {
         return gameState.pieces(player).asSequence().fold(0.0) { acc, piece ->
             acc + 1.0 / (1.0 + abs(piece.first - (Game.ROWS - 1.0) / 2.0) + abs(piece.second - (Game.COLS - 1.0) / 2.0))
         }
+    }
+
+    override fun copy(): CentreProximity {
+        return CentreProximity()
+    }
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other == null || this::class != other::class) return false
+        return true
+    }
+
+    override fun hashCode(): Int {
+        return this::class.hashCode()
     }
 }

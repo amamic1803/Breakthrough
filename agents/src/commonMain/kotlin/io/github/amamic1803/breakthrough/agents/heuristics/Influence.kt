@@ -4,7 +4,7 @@ import io.github.amamic1803.breakthrough.core.Game
 import io.github.amamic1803.breakthrough.core.Player
 
 
-class Influence : Heuristic {
+class Influence : Heuristic() {
     companion object {
         private const val MINIMUM: Double = 0.0
         private const val MAXIMUM: Double = 2.0 * Game.COLS * 3.0
@@ -31,5 +31,19 @@ class Influence : Heuristic {
 
     override fun evaluate(gameState: Game, player: Player): Double {
         return gameState.movesAllBitboard(player)?.countOneBits()?.toDouble() ?: 0.0
+    }
+
+    override fun copy(): Influence {
+        return Influence()
+    }
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other == null || this::class != other::class) return false
+        return true
+    }
+
+    override fun hashCode(): Int {
+        return this::class.hashCode()
     }
 }

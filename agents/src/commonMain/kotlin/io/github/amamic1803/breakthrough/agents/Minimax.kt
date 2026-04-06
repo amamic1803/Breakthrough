@@ -7,7 +7,7 @@ import io.github.amamic1803.breakthrough.core.Player
 import kotlin.math.max
 import kotlin.math.min
 
-class Minimax(val depth: Int, val heuristic: Heuristic) : Agent {
+class Minimax(val depth: Int = 5, val heuristic: Heuristic) : Agent {
     override fun identifier(): String {
         return "Minimax(d=$depth, h=${heuristic.identifier()})"
     }
@@ -85,5 +85,23 @@ class Minimax(val depth: Int, val heuristic: Heuristic) : Agent {
             }
             return minVal
         }
+    }
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other == null || this::class != other::class) return false
+
+        other as Minimax
+
+        if (depth != other.depth) return false
+        if (heuristic != other.heuristic) return false
+
+        return true
+    }
+
+    override fun hashCode(): Int {
+        var result = depth
+        result = 31 * result + heuristic.hashCode()
+        return result
     }
 }

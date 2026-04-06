@@ -4,7 +4,7 @@ import io.github.amamic1803.breakthrough.core.Game
 import io.github.amamic1803.breakthrough.core.Player
 
 
-class LineCompletion : Heuristic {
+class LineCompletion : Heuristic() {
     companion object {
         // minimum and maximum are calculated by hand for 8x8 board,
         // additionally, they are not exact, but rather rough estimates
@@ -83,5 +83,19 @@ class LineCompletion : Heuristic {
         }
 
         return score
+    }
+
+    override fun copy(): LineCompletion {
+        return LineCompletion()
+    }
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other == null || this::class != other::class) return false
+        return true
+    }
+
+    override fun hashCode(): Int {
+        return this::class.hashCode()
     }
 }

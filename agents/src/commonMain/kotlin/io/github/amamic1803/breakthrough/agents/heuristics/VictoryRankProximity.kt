@@ -4,7 +4,7 @@ import io.github.amamic1803.breakthrough.core.Game
 import io.github.amamic1803.breakthrough.core.Player
 
 
-class VictoryRankProximity : Heuristic {
+class VictoryRankProximity : Heuristic() {
     companion object {
         private const val MINIMUM = Game.COLS * (1.0 / (Game.ROWS - 1.0) + 1.0 / (Game.ROWS - 2.0))
         private const val MAXIMUM = Game.COLS * (1.0 / 1.0 + 1.0 / 2.0)
@@ -39,5 +39,19 @@ class VictoryRankProximity : Heuristic {
                 acc + 1.0 / piece.first
             }
         }
+    }
+
+    override fun copy(): VictoryRankProximity {
+        return VictoryRankProximity()
+    }
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other == null || this::class != other::class) return false
+        return true
+    }
+
+    override fun hashCode(): Int {
+        return this::class.hashCode()
     }
 }

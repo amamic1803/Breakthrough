@@ -137,7 +137,16 @@ fun TitlePage(
                         onCheckedChange = { setAutoRestart(!autoRestart) },
                         modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
                     )
-                    Text("Auto restart")
+                    Text(
+                        text = "Auto restart",
+                        fontFamily = MaterialTheme.typography.titleSmall.fontFamily,
+                        fontSize = MaterialTheme.typography.titleSmall.fontSize,
+                        fontWeight = MaterialTheme.typography.titleSmall.fontWeight,
+                        lineHeight = MaterialTheme.typography.titleSmall.lineHeight,
+                        letterSpacing = MaterialTheme.typography.titleSmall.letterSpacing,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(0.dp, 5.dp, 0.dp, 5.dp)
+                    )
                 }
             }
         }
