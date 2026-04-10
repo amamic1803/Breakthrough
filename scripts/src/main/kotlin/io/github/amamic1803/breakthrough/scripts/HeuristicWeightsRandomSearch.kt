@@ -15,7 +15,7 @@ import io.github.amamic1803.breakthrough.scripts.benchmark.Benchmark
 import kotlin.random.Random
 import kotlin.system.measureTimeMillis
 
-
+// 3500 [0.908513511662697, 0.6128578148796683, 0.6915097851194675, 0.5877827704448843, 0.4600683890822821, 0.7902552420637884, 0.6484737795617685, 0.234704839054116, 0.42976448792861266]
 fun main() {
     val depth = 3
     val simulations = 100

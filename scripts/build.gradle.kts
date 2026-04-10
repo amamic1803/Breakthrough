@@ -1,6 +1,9 @@
+import com.pswidersk.gradle.python.VenvTask
+
 plugins {
     kotlin("jvm")
     application
+    alias(libs.plugins.pythonPlugin)
 }
 
 kotlin {
@@ -20,10 +23,46 @@ application {
     mainClass.set("io.github.amamic1803.breakthrough.scripts.MainKt")
 }
 
-tasks.register<JavaExec>("runHeuristicWeightsRandomSearch") {
-    group = "application"
-    description = "Runs HeuristicWeightsRandomSearchKt"
+pythonPlugin {
+    pythonVersion = libs.versions.python.version.get()
+    condaVersion = libs.versions.python.conda.get()
+}
 
-    classpath = sourceSets["main"].runtimeClasspath
-    mainClass.set("io.github.amamic1803.breakthrough.scripts.HeuristicWeightsRandomSearchKt")
+tasks {
+    register<JavaExec>("runHeuristicWeightsRandomSearch") {
+        group = "application"
+        description = "Runs HeuristicWeightsRandomSearchKt"
+
+        classpath = sourceSets["main"].runtimeClasspath
+        mainClass.set("io.github.amamic1803.breakthrough.scripts.HeuristicWeightsRandomSearchKt")
+    }
+
+    val pipInstall by registering(VenvTask::class) {
+        group = "setup"
+        description = "Installs required Python packages"
+
+        venvExec = "pip"
+        args = listOf(
+            "install", "--isolated",
+            "torch==${libs.versions.python.torch.get()}",
+            "torchvision==${libs.versions.python.torchVision.get()}",
+        )
+    }
+
+    register<VenvTask>("runHelloPy") {
+        group = "application"
+        description = "Runs hello.py"
+
+        workingDir = projectDir.resolve("src/main/python")
+        args = listOf("hello.py")
+    }
+
+    register<VenvTask>("tictactoeTest") {
+        group = "application"
+        description = "Runs tictactoe_test.py"
+
+        workingDir = projectDir.resolve("src/main/python")
+        args = listOf("tictactoe_test.py")
+        dependsOn(pipInstall)
+    }
 }
