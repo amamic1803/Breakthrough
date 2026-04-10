@@ -19,3 +19,11 @@ dependencies {
 application {
     mainClass.set("io.github.amamic1803.breakthrough.scripts.MainKt")
 }
+
+tasks.register<JavaExec>("runHeuristicWeightsRandomSearch") {
+    group = "application"
+    description = "Runs HeuristicWeightsRandomSearchKt"
+
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("io.github.amamic1803.breakthrough.scripts.HeuristicWeightsRandomSearchKt")
+}
