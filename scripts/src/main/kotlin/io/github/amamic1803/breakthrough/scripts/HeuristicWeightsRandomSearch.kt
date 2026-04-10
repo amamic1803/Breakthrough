@@ -13,6 +13,7 @@ import io.github.amamic1803.breakthrough.agents.heuristics.SidesProximity
 import io.github.amamic1803.breakthrough.agents.heuristics.VictoryRankProximity
 import io.github.amamic1803.breakthrough.scripts.benchmark.Benchmark
 import kotlin.random.Random
+import kotlin.system.measureTimeMillis
 
 
 fun main() {
@@ -31,31 +32,34 @@ fun main() {
     )
     var bestHeuristic = heuristic.copy()
     val printWeights = { h: Combined ->
-        print(h.heuristics.map { it.second }.toList())
+        println(h.heuristics.map { it.second }.toList())
     }
     printWeights(bestHeuristic)
-    println()
 
     var c = 0
     while (true) {
         for (i in heuristic.heuristics.indices) {
-            heuristic.heuristics[i] = heuristic.heuristics[i].first to Random.nextDouble(-1.0, 1.0)
+            heuristic.heuristics[i] = heuristic.heuristics[i].first to Random.nextDouble(0.0, 1.0)
         }
 
         print("Iteration $c: ")
-        printWeights(heuristic)
 
         val agent1 = Minimax(depth = depth, heuristic = heuristic)
         val agent2 = Minimax(depth = depth, heuristic = bestHeuristic)
 
         val benchmark = Benchmark(agent1, agent2, n = simulations)
-        benchmark.run()
+        val time = measureTimeMillis {
+            benchmark.run()
+        }
 
-        println(" - ${benchmark.wins1} / ${benchmark.wins2}")
+        print("${benchmark.wins1} / ${benchmark.wins2} (${time} ms)")
 
         if (benchmark.wins1.toDouble() / simulations.toDouble() >= 0.6) {
             bestHeuristic = heuristic.copy()
+            print("   --> ")
             printWeights(bestHeuristic)
+        } else {
+            println()
         }
 
         c++

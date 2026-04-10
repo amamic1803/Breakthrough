@@ -9,7 +9,7 @@ class OwnBackRankCount : Heuristic() {
         private const val MAXIMUM = Game.COLS.toDouble()
         private const val IDENTIFIER = "OwnBackRankCount"
         private const val DESCRIPTION =
-            "The number of pieces in the player's own back rank, with higher scores for more pieces in the back rank."
+            "The number of pieces in the player's own back rank, with higher scores for less pieces in the back rank."
     }
 
     override fun minimum(): Double {
@@ -29,7 +29,7 @@ class OwnBackRankCount : Heuristic() {
     }
 
     override fun evaluate(gameState: Game, player: Player): Double {
-        return when (player) {
+        return MAXIMUM - when (player) {
             Player.WHITE -> (gameState.whitePiecesBitboard and 0x00000000000000FFuL).countOneBits()
                 .toDouble()
 
