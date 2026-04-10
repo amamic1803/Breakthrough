@@ -30,3 +30,4 @@ captures
 node_modules/
 kotlin-js-store/
 __pycache__/
+checkpoints/

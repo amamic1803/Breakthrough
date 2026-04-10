@@ -1,9 +1,14 @@
+import numpy as np
 import torch
 import torch.distributions as distributions
 import torch.nn as nn
 import torch.optim as optim
 
-from .core import Game, Player
+from core import Game, Player
+from checkpoint import save_checkpoint, load_latest_checkpoint, find_latest_checkpoint
+
+
+CHECKPOINT_PREFIX = "policy_network"
 
 
 class PolicyNetwork(nn.Module):
@@ -32,9 +37,7 @@ class PolicyNetwork(nn.Module):
         return logits
 
 
-def play_episode(
-    game: Game, model: PolicyNetwork
-) -> tuple[list[torch.Tensor], list[torch.Tensor]]:
+def play_episode(game: Game, model: PolicyNetwork) -> tuple[list[torch.Tensor], list[torch.Tensor]]:
     game.reset()
 
     move_players: list[Player] = []  # which player made each move
@@ -81,11 +84,23 @@ def play_episode(
 
 
 def train(
-    game: Game, model: PolicyNetwork, episodes: int = 5000, learning_rate: float = 0.001
+    game: Game,
+    model: PolicyNetwork,
+    episodes: int = 5000,
+    learning_rate: float = 0.001,
+    checkpoint_frequency: int = 1000,
 ):
+    if episodes <= 0 or learning_rate <= 0 or checkpoint_frequency <= 0:
+        return
+
     optimizer = optim.Adam(model.parameters(), lr=learning_rate)
 
-    for ep in range(episodes):
+    start_episode = load_latest_checkpoint(model, optimizer, CHECKPOINT_PREFIX)
+    end_episode = start_episode + episodes - 1  # inclusive
+
+    print(f"Training started (episodes {start_episode}-{end_episode}):")
+
+    for ep in range(start_episode, end_episode + 1):
         log_probs, returns = play_episode(game, model)
 
         if not log_probs:
@@ -102,18 +117,21 @@ def train(
         loss.backward()
         optimizer.step()
 
-        print(f"Episode {ep:5d} | Loss: {loss.item():.4f}")
-        if ep == 10:
-            import sys
+        print(f"    episode {ep:7d} | loss: {loss.item():.6f}")
 
-            sys.exit(1)
+        if (ep - start_episode + 1) % checkpoint_frequency == 0:
+            save_checkpoint(model, optimizer, ep, CHECKPOINT_PREFIX)
+            print("    checkpoint saved")
+
+    # always save progress at end if not already saved
+    latest_checkpoint = find_latest_checkpoint(CHECKPOINT_PREFIX)
+    if latest_checkpoint is None or latest_checkpoint < end_episode:
+        save_checkpoint(model, optimizer, end_episode, CHECKPOINT_PREFIX)
+        print("    checkpoint saved")
 
     print("Training finished!")
 
 
-# ===================================================================
-# 5. OPTIONAL: PLAY AGAINST THE TRAINED MODEL (greedy inference)
-# ===================================================================
 @torch.no_grad()
 def get_best_move(model: PolicyNetwork, game: Game) -> int:
     state = game.state  # (1, 3, rows, cols)
@@ -128,40 +146,32 @@ def get_best_move(model: PolicyNetwork, game: Game) -> int:
     return int(torch.argmax(probs, dim=1).item())
 
 
-# ===================================================================
-# 6. RUN EVERYTHING
-# ===================================================================
-
-
 if __name__ == "__main__":
     game = Game()
     model = PolicyNetwork()
 
-    print("Starting training (self-play with REINFORCE)...")
-    train(game, model)
+    train(game, model, episodes=20, checkpoint_frequency=3)
 
-    # Quick test: let the trained model play as Player 1 against a random opponent
-    # def random_move(legal: List[int]) -> int:
-    #    return np.random.choice(legal)
-    #
+
+    def random_move(legal: list[int]) -> int:
+        return np.random.choice(legal)
+
     # wins = 0
     # draws = 0
     # games_to_test = 100
     # for _ in range(games_to_test):
-    #    game.reset()
-    #    done = False
-    #    while not done:
-    #        if game.current_player == 1:  # model plays as +1
-    #            move = get_best_move(model, game)
-    #        else:
-    #            move = random_move(game.legal_moves())
-    #        winner, done = game.step(move)
-    #
-    #    if winner == 1:
-    #        wins += 1
-    #    elif winner == 0:
-    #        draws += 1
-    #
+    #     game.reset()
+    #     done = False
+    #     while not done:
+    #         if game.turn == Player.WHITE:
+    #             move = get_best_move(model, game)
+    #         else:
+    #             move = random_move(game.legal_moves())
+    #         winner, done = game.step(move)
+    #         if winner == 1:
+    #             wins += 1
+    #         elif winner == 0:
+    #             draws += 1
     # print(f"\nTest results vs random opponent ({games_to_test} games):")
     # print(f"  Wins:  {wins} ({wins / games_to_test * 100:.1f}%)")
     # print(f"  Draws: {draws} ({draws / games_to_test * 100:.1f}%)")
