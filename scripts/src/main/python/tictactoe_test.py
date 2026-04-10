@@ -1,9 +1,10 @@
+from typing import List, Tuple
+
+import numpy as np
 import torch
+import torch.distributions as distributions
 import torch.nn as nn
 import torch.optim as optim
-import torch.distributions as distributions
-import numpy as np
-from typing import List, Tuple
 
 # ===================================================================
 # 1. YOUR BOARD GAME CLASS (REPLACE THIS WITH YOUR OWN GAME)
@@ -20,9 +21,12 @@ from typing import List, Tuple
 #       • Switch current_player ONLY if the game is NOT done
 #       • action_size must be defined (number of possible moves)
 
+
 class TicTacToe:
     def __init__(self):
-        self.board = np.zeros((3, 3), dtype=int)   # 0 = empty, +1 = player 1, -1 = player 2
+        self.board = np.zeros(
+            (3, 3), dtype=int
+        )  # 0 = empty, +1 = player 1, -1 = player 2
         self.current_player = 1
         self.action_size = 9
 
@@ -79,8 +83,11 @@ class TicTacToe:
 # ===================================================================
 # 2. SIMPLE POLICY NETWORK (MLP)
 # ===================================================================
+#
 class PolicyNetwork(nn.Module):
-    def __init__(self, state_size: int = 9, hidden_size: int = 512, action_size: int = 9):
+    def __init__(
+        self, state_size: int = 9, hidden_size: int = 512, action_size: int = 9
+    ):
         super().__init__()
         self.fc1 = nn.Linear(state_size, hidden_size)
         self.fc2 = nn.Linear(hidden_size, hidden_size)
@@ -96,35 +103,39 @@ class PolicyNetwork(nn.Module):
 # ===================================================================
 # 3. PLAY ONE FULL GAME (EPISODE) AND COLLECT DATA
 # ===================================================================
-def play_episode(game: TicTacToe, model: PolicyNetwork) -> Tuple[List[torch.Tensor], List[torch.Tensor]]:
+
+
+def play_episode(
+    game: TicTacToe, model: PolicyNetwork
+) -> Tuple[List[torch.Tensor], List[torch.Tensor]]:
     game.reset()
 
     log_probs: List[torch.Tensor] = []
-    move_players: List[int] = []   # which player made each move (+1 or -1)
+    move_players: List[int] = []  # which player made each move (+1 or -1)
 
     while True:
-        state = game.get_state()                    # shape (1, state_size)
+        state = game.get_state()  # shape (1, state_size)
         legal = game.legal_moves()
 
         if not legal:
             break
 
         # Forward pass
-        logits = model(state)                       # (1, action_size)
+        logits = model(state)  # (1, action_size)
 
         # Mask illegal moves
-        mask = torch.full_like(logits, float('-inf'))
+        mask = torch.full_like(logits, float("-inf"))
         for m in legal:
             mask[0, m] = logits[0, m]
         probs = torch.softmax(mask, dim=1)
 
         # Sample action
         dist = distributions.Categorical(probs)
-        action = dist.sample()                      # tensor of shape (1,)
-        log_prob = dist.log_prob(action)            # tensor of shape (1,)
+        action = dist.sample()  # tensor of shape (1,)
+        log_prob = dist.log_prob(action)  # tensor of shape (1,)
 
         log_probs.append(log_prob)
-        move_players.append(game.current_player)    # record who is moving
+        move_players.append(game.current_player)  # record who is moving
 
         # Execute move
         winner, done = game.step(action.item())
@@ -150,7 +161,9 @@ def play_episode(game: TicTacToe, model: PolicyNetwork) -> Tuple[List[torch.Tens
 # ===================================================================
 # 4. TRAINING LOOP (REINFORCE / Monte-Carlo Policy Gradient)
 # ===================================================================
-def train(model: PolicyNetwork, game: TicTacToe, num_episodes: int = 5000, lr: float = 0.001):
+def train(
+    model: PolicyNetwork, game: TicTacToe, num_episodes: int = 5000, lr: float = 0.001
+):
     optimizer = optim.Adam(model.parameters(), lr=lr)
 
     for ep in range(num_episodes):
@@ -162,7 +175,7 @@ def train(model: PolicyNetwork, game: TicTacToe, num_episodes: int = 5000, lr: f
         # REINFORCE loss: -log_prob * return  (averaged over the episode)
         loss = torch.tensor(0.0, requires_grad=True)
         for logp, ret in zip(log_probs, returns):
-            loss = loss + (-logp * ret)          # logp and ret are both tensors
+            loss = loss + (-logp * ret)  # logp and ret are both tensors
 
         loss = loss / len(log_probs)
 
@@ -185,7 +198,7 @@ def get_best_move(model: PolicyNetwork, game: TicTacToe) -> int:
     legal = game.legal_moves()
 
     logits = model(state)
-    mask = torch.full_like(logits, float('-inf'))
+    mask = torch.full_like(logits, float("-inf"))
     for m in legal:
         mask[0, m] = logits[0, m]
     probs = torch.softmax(mask, dim=1)
@@ -201,7 +214,7 @@ if __name__ == "__main__":
     model = PolicyNetwork(state_size=9, action_size=9)
 
     print("Starting training (self-play with REINFORCE)...")
-    train(model, game, num_episodes=5000)   # increase for stronger play
+    train(model, game, num_episodes=5000)  # increase for stronger play
 
     # Quick test: let the trained model play as Player 1 against a random opponent
     def random_move(legal: List[int]) -> int:
@@ -214,7 +227,7 @@ if __name__ == "__main__":
         game.reset()
         done = False
         while not done:
-            if game.current_player == 1:          # model plays as +1
+            if game.current_player == 1:  # model plays as +1
                 move = get_best_move(model, game)
             else:
                 move = random_move(game.legal_moves())
@@ -226,5 +239,5 @@ if __name__ == "__main__":
             draws += 1
 
     print(f"\nTest results vs random opponent ({games_to_test} games):")
-    print(f"  Wins:  {wins} ({wins/games_to_test*100:.1f}%)")
-    print(f"  Draws: {draws} ({draws/games_to_test*100:.1f}%)")
+    print(f"  Wins:  {wins} ({wins / games_to_test * 100:.1f}%)")
+    print(f"  Draws: {draws} ({draws / games_to_test * 100:.1f}%)")

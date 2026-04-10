@@ -53,7 +53,7 @@ tasks {
         group = "application"
         description = "Runs hello.py"
 
-        workingDir = projectDir.resolve("src/main/python")
+        workingDir = projectDir.resolve("src/main/python/io/github/amamic1803/breakthrough/scripts")
         args = listOf("hello.py")
     }
 
@@ -61,8 +61,17 @@ tasks {
         group = "application"
         description = "Runs tictactoe_test.py"
 
-        workingDir = projectDir.resolve("src/main/python")
+        workingDir = projectDir.resolve("src/main/python/io/github/amamic1803/breakthrough/scripts")
         args = listOf("tictactoe_test.py")
+        dependsOn(pipInstall)
+    }
+    register<VenvTask>("policyNetwork") {
+        group = "application"
+        description = "Runs tictactoe_test.py"
+
+        workingDir = projectDir.resolve("src/main")
+        args = listOf("-u", "-m", "python.policy_network")
+        environment = mapOf("PYTHONBUFFERED" to "1")
         dependsOn(pipInstall)
     }
 }
