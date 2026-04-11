@@ -45,16 +45,28 @@ tasks {
         args = listOf(
             "install", "--isolated",
             "torch==${libs.versions.python.torch.get()}",
-            "torchvision==${libs.versions.python.torchVision.get()}",
+            "torchvision==${libs.versions.python.torchvision.get()}",
+            "onnx==${libs.versions.python.onnx.get()}",
+            "onnxscript==${libs.versions.python.onnxscript.get()}",
         )
     }
 
-    register<VenvTask>("policyNetwork") {
+    register<VenvTask>("policyNetworkTrain") {
         group = "application"
-        description = "Runs policy_network.py"
+        description = "Runs policy_network.py train"
 
         workingDir = projectDir.resolve("src/main/python")
-        args = listOf("-u", "policy_network.py")
+        args = listOf("-u", "policy_network.py", "train")
+        dependsOn(pipInstall)
+    }
+
+    register<VenvTask>("policyNetworkExport") {
+        group = "application"
+        description = "Runs policy_network.py export"
+
+        workingDir = projectDir.resolve("src/main/python")
+        args = listOf("-u", "policy_network.py", "export")
+        environment = mapOf("PYTHONIOENCODING" to "utf-8")
         dependsOn(pipInstall)
     }
 }

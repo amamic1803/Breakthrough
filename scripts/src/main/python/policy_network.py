@@ -1,4 +1,5 @@
-import numpy as np
+from pathlib import Path
+import sys
 import torch
 import torch.distributions as distributions
 import torch.nn as nn
@@ -8,7 +9,8 @@ from core import Game, Player
 from checkpoint import save_checkpoint, load_latest_checkpoint, find_latest_checkpoint
 
 
-CHECKPOINT_PREFIX = "policy_network"
+EXPORT_PREFIX = "policy_network"
+EXPORT_DIR = Path(__file__).resolve().parent / "exports"
 
 
 class PolicyNetwork(nn.Module):
@@ -86,17 +88,21 @@ def play_episode(game: Game, model: PolicyNetwork) -> tuple[list[torch.Tensor], 
 def train(
     game: Game,
     model: PolicyNetwork,
-    episodes: int = 5000,
+    episodes: int = 100000,
     learning_rate: float = 0.001,
-    checkpoint_frequency: int = 1000,
-):
-    if episodes <= 0 or learning_rate <= 0 or checkpoint_frequency <= 0:
-        return
+    checkpoint_frequency: int = 500,
+) -> int:
+    if learning_rate <= 0 or checkpoint_frequency <= 0:
+        raise ValueError("learning_rate and checkpoint_frequency must be positive")
+    if episodes < 0:
+        raise ValueError("episodes must be positive or equal to 0")
 
     optimizer = optim.Adam(model.parameters(), lr=learning_rate)
 
-    start_episode = load_latest_checkpoint(model, optimizer, CHECKPOINT_PREFIX)
+    start_episode = load_latest_checkpoint(model, optimizer, EXPORT_PREFIX)
     end_episode = start_episode + episodes - 1  # inclusive
+    if episodes == 0:
+        return end_episode
 
     print(f"Training started (episodes {start_episode}-{end_episode}):")
 
@@ -120,58 +126,51 @@ def train(
         print(f"    episode {ep:7d} | loss: {loss.item():.6f}")
 
         if (ep - start_episode + 1) % checkpoint_frequency == 0:
-            save_checkpoint(model, optimizer, ep, CHECKPOINT_PREFIX)
+            save_checkpoint(model, optimizer, ep, EXPORT_PREFIX)
             print("    checkpoint saved")
 
     # always save progress at end if not already saved
-    latest_checkpoint = find_latest_checkpoint(CHECKPOINT_PREFIX)
+    latest_checkpoint = find_latest_checkpoint(EXPORT_PREFIX)
     if latest_checkpoint is None or latest_checkpoint < end_episode:
-        save_checkpoint(model, optimizer, end_episode, CHECKPOINT_PREFIX)
+        save_checkpoint(model, optimizer, end_episode, EXPORT_PREFIX)
         print("    checkpoint saved")
 
     print("Training finished!")
 
-
-@torch.no_grad()
-def get_best_move(model: PolicyNetwork, game: Game) -> int:
-    state = game.state  # (1, 3, rows, cols)
-    legal = game.legal_moves()
-
-    logits = model(state)
-    mask = torch.full_like(logits, float("-inf"))
-    for m in legal:
-        mask[0, m] = logits[0, m]
-    probs = torch.softmax(mask, dim=1)
-
-    return int(torch.argmax(probs, dim=1).item())
+    return end_episode
 
 
-if __name__ == "__main__":
+def main():
+    # setup
     game = Game()
     model = PolicyNetwork()
 
-    train(game, model, episodes=20, checkpoint_frequency=3)
+    if sys.argv[1] == "train":
+        # training
+        train(game, model, episodes=100000, checkpoint_frequency=500)
+    elif sys.argv[1] == "export":
+        # loading checkpoint
+        last_episode = train(game, model, episodes=0)
+        # exporting
+        model.eval()
+        example_inputs = (game.state,)
+        onnx_program = torch.onnx.export(
+            model,
+            example_inputs,
+            dynamo=True,
+            input_names=["board"],
+            output_names=["policy"],
+        )
+        if onnx_program is not None:
+            EXPORT_DIR.mkdir(parents=True, exist_ok=True)
+            path = EXPORT_DIR / f"{EXPORT_PREFIX}_{last_episode:07d}.onnx"
+            onnx_program.save(path)
+            print("Model exported to ONNX")
+        else:
+            raise ValueError("ONNX export failed")
+    else:
+        raise ValueError("First argument must be 'train' or 'export'")
 
 
-    def random_move(legal: list[int]) -> int:
-        return np.random.choice(legal)
-
-    # wins = 0
-    # draws = 0
-    # games_to_test = 100
-    # for _ in range(games_to_test):
-    #     game.reset()
-    #     done = False
-    #     while not done:
-    #         if game.turn == Player.WHITE:
-    #             move = get_best_move(model, game)
-    #         else:
-    #             move = random_move(game.legal_moves())
-    #         winner, done = game.step(move)
-    #         if winner == 1:
-    #             wins += 1
-    #         elif winner == 0:
-    #             draws += 1
-    # print(f"\nTest results vs random opponent ({games_to_test} games):")
-    # print(f"  Wins:  {wins} ({wins / games_to_test * 100:.1f}%)")
-    # print(f"  Draws: {draws} ({draws / games_to_test * 100:.1f}%)")
+if __name__ == "__main__":
+    main()
