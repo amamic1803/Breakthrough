@@ -17,7 +17,6 @@ class PolicyNetwork(nn.Module):
     def __init__(self, rows: int = 8, cols: int = 8, channels: int = 3):
         super().__init__()
         board = rows * cols
-        moves = board * board  # from any square to any square
         self.conv = nn.Sequential(
             nn.Conv2d(channels, board, kernel_size=3, padding=1),
             nn.ReLU(),
@@ -28,9 +27,9 @@ class PolicyNetwork(nn.Module):
         )
         self.fc = nn.Sequential(
             nn.Flatten(),
-            nn.Linear(board * 2 * board, moves * 2),
+            nn.Linear(board * 2 * board, Game.TOTAL_MOVES * 2),
             nn.ReLU(),
-            nn.Linear(moves * 2, moves),
+            nn.Linear(Game.TOTAL_MOVES * 2, Game.TOTAL_MOVES),
         )
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:

@@ -6,7 +6,7 @@ import kotlin.math.min
 class Move {
     companion object {
         // group1 are moves from non-edge tiles (6 possible moves from each tile)
-        private const val GROUP1 = (Game.ROWS - 1) * (Game.COLS - 1) * 6
+        private const val GROUP1 = (Game.ROWS - 2) * (Game.COLS - 2) * 6
         // group2 are moves from left edge tiles without corners (4 possible moves from each tile)
         private const val GROUP2 = GROUP1 + (Game.ROWS - 2) * 4
         // group3 are moves from right edge tiles without corners (4 possible moves from each tile)
@@ -45,10 +45,8 @@ class Move {
 
         if (id < GROUP1) {
             var index = id / 6
-            index += 1          // add left edge
-            index += Game.COLS  // add bottom edge
 
-            src = Game.indexToPosition(index)
+            src = (index / (Game.COLS - 2) + 1) to (index % (Game.COLS - 2) + 1)
             dst = when (id % 6) {
                 0 -> src.first + 1 to src.second - 1
                 1 -> src.first + 1 to src.second

@@ -66,6 +66,7 @@ val heuristic = Combined(
     Pair(SidesProximity(), 0.234704839054116),
     Pair(VictoryRankProximity(), 0.42976448792861266)
 )
+// TODO: lazy load agents
 private val agents = listOf(
     Human(),
     Random(),
