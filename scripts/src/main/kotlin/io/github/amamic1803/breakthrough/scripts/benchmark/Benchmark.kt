@@ -8,7 +8,6 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
-import kotlin.system.measureTimeMillis
 
 
 /**
@@ -97,8 +96,6 @@ class Benchmark {
                         }
                         moves1 += result.movesWhite
                         moves2 += result.movesBlack
-                        time1 += result.timeWhite
-                        time2 += result.timeBlack
                     } else {
                         when (result.winner) {
                             Player.WHITE -> wins2 += 1
@@ -107,8 +104,6 @@ class Benchmark {
                         }
                         moves1 += result.movesBlack
                         moves2 += result.movesWhite
-                        time1 += result.timeBlack
-                        time2 += result.timeWhite
                     }
                 }
             }
@@ -134,28 +129,22 @@ class Benchmark {
      * @param agentBlack The agent playing as Black in the simulated game.
      * @return A [SimulatedGameResult] object containing the outcome of the game.
      */
-    private fun simulateGame(agentWhite: Agent, agentBlack: Agent): SimulatedGameResult {
+    private suspend fun simulateGame(agentWhite: Agent, agentBlack: Agent): SimulatedGameResult {
         val game = Game()
         var movesWhite = 0
         var movesBlack = 0
-        var timeWhite: Long = 0
-        var timeBlack: Long = 0
 
         var winner = game.status().winner()
         while (winner == null) {
             when (game.turn) {
                 Player.WHITE -> {
                     movesWhite += 1
-                    timeWhite += measureTimeMillis {
-                        game.move(agentWhite.selectMove(game))
-                    }
+                    game.move(agentWhite.selectMove(game))
                 }
 
                 Player.BLACK -> {
                     movesBlack += 1
-                    timeBlack += measureTimeMillis {
-                        game.move(agentBlack.selectMove(game))
-                    }
+                    game.move(agentBlack.selectMove(game))
                 }
 
                 Player.NONE -> throw IllegalStateException("Game is in an invalid state: no player's turn.")
@@ -167,8 +156,6 @@ class Benchmark {
             winner = winner,
             movesWhite = movesWhite,
             movesBlack = movesBlack,
-            timeWhite = timeWhite,
-            timeBlack = timeBlack,
             agentWhite = agentWhite,
             agentBlack = agentBlack
         )

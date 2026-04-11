@@ -16,7 +16,7 @@ kotlin {
 dependencies {
     implementation(projects.core)
     implementation(projects.agents)
-    implementation(libs.kotlinx.coroutinesCore)
+    implementation(libs.kotlinx.coroutines.core)
 }
 
 application {

@@ -8,7 +8,7 @@ class Human : Agent {
         return "Human"
     }
 
-    override fun selectMove(gameState: Game): Move {
+    override suspend fun selectMove(gameState: Game): Move {
         throw NotImplementedError("Human agent can't select moves programmatically as moves are made by user input. This method should not be called for Human agent.")
     }
 

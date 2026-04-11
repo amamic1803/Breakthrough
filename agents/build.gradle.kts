@@ -7,6 +7,10 @@ plugins {
 }
 
 kotlin {
+    compilerOptions {
+        freeCompilerArgs.add("-Xexpect-actual-classes")
+    }
+
     jvmToolchain {
         languageVersion.set(JavaLanguageVersion.of(libs.versions.jdk.version.get()))
         vendor.set(JvmVendorSpec.matching(libs.versions.jdk.vendor.get()))
@@ -31,9 +35,16 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(projects.core)
+            implementation(libs.kotlinx.coroutines.core)
         }
-        commonTest.dependencies {
-            implementation(libs.kotlin.test)
+        androidMain.dependencies {
+            implementation(libs.onnxruntime.android)
+        }
+        jvmMain.dependencies {
+            implementation(libs.onnxruntime)
+        }
+        webMain.dependencies {
+            implementation(npm("onnxruntime-web", libs.versions.onnxruntime.get()))
         }
     }
 }

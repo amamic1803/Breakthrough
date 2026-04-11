@@ -7,6 +7,30 @@ class Game {
 
         /** The number of columns on the game board. Default is 8 for a standard chessboard. */
         const val COLS: Int = 8
+
+        /** Converts an index in the internal board representation to a corresponding board position represented as a pair of (row, column) indices.
+         * The board is represented as a one-dimensional list (bitboard) where the index is calculated based on the row and column.
+         * @param index An integer index corresponding to a position in the internal board representation.
+         * @return A pair of integers representing the row and column of the board position (row, column) corresponding to the given index.
+         */
+        internal fun indexToPosition(index: Int): Pair<Int, Int> {
+            if (index !in 0 until ROWS * COLS) {
+                throw IllegalArgumentException("Index out of bounds")
+            }
+            return Pair(index / COLS, index % COLS)
+        }
+
+        /** Converts a board position represented as a pair of (row, column) indices to a corresponding index in the internal board representation.
+         * The board is represented as a one-dimensional list (bitboard) where the index is calculated based on the row and column.
+         * @param position A pair of integers representing the row and column of the board position (row, column).
+         * @return An integer index corresponding to the given board position in the internal representation.
+         */
+        internal fun positionToIndex(position: Pair<Int, Int>): Int {
+            if (position.first !in 0 until ROWS || position.second !in 0 until COLS) {
+                throw IllegalArgumentException("Position out of bounds")
+            }
+            return position.first * COLS + position.second
+        }
     }
 
     // which player's turn it is, true for white, false for black
@@ -67,6 +91,33 @@ class Game {
             }
         }
         return board
+    }
+
+    fun state(): FloatArray {
+        val board = board()
+        val flat = FloatArray(3 * ROWS * COLS)
+        // white pieces in channel 0
+        for (row in 0 until ROWS) {
+            for (col in 0 until COLS) {
+                if (board[row][col] == Player.WHITE) {
+                    flat[positionToIndex(row to col)] = 1f
+                }
+            }
+        }
+        // black pieces in channel 1
+        for (row in 0 until ROWS) {
+            for (col in 0 until COLS) {
+                if (board[row][col] == Player.BLACK) {
+                    flat[ROWS * COLS + positionToIndex(row to col)] = 1f
+                }
+            }
+        }
+        // turn in channel 2 (0 for white, 1 for black)
+        val turnValue = if (turn == Player.WHITE) 0f else 1f
+        for (i in 2 * ROWS * COLS until 3 * ROWS * COLS) {
+            flat[i] = turnValue
+        }
+        return flat
     }
 
     /**
@@ -331,30 +382,6 @@ class Game {
         }
 
         return moves
-    }
-
-    /** Converts an index in the internal board representation to a corresponding board position represented as a pair of (row, column) indices.
-     * The board is represented as a one-dimensional list (bitboard) where the index is calculated based on the row and column.
-     * @param index An integer index corresponding to a position in the internal board representation.
-     * @return A pair of integers representing the row and column of the board position (row, column) corresponding to the given index.
-     */
-    private fun indexToPosition(index: Int): Pair<Int, Int> {
-        if (index !in 0 until ROWS * COLS) {
-            throw IllegalArgumentException("Index out of bounds")
-        }
-        return Pair(index / COLS, index % COLS)
-    }
-
-    /** Converts a board position represented as a pair of (row, column) indices to a corresponding index in the internal board representation.
-     * The board is represented as a one-dimensional list (bitboard) where the index is calculated based on the row and column.
-     * @param position A pair of integers representing the row and column of the board position (row, column).
-     * @return An integer index corresponding to the given board position in the internal representation.
-     */
-    private fun positionToIndex(position: Pair<Int, Int>): Int {
-        if (position.first !in 0 until ROWS || position.second !in 0 until COLS) {
-            throw IllegalArgumentException("Position out of bounds")
-        }
-        return position.first * COLS + position.second
     }
 
     /** Returns the player occupying the tile at the given position, or NONE if the tile is empty.

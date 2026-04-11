@@ -20,7 +20,7 @@ interface Agent {
      * @param gameState The current state of the game.
      * @return The move selected by the agent.
      */
-    fun selectMove(gameState: Game): Move
+    suspend fun selectMove(gameState: Game): Move
 
     /**
      * Determines whether this agent is equal to another object.

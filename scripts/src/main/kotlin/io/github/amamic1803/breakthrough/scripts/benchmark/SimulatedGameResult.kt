@@ -7,8 +7,6 @@ internal class SimulatedGameResult {
     val winner: Player
     val movesWhite: Int
     val movesBlack: Int
-    val timeWhite: Long
-    val timeBlack: Long
     val agentWhite: Agent
     val agentBlack: Agent
 
@@ -16,16 +14,12 @@ internal class SimulatedGameResult {
         winner: Player,
         movesWhite: Int,
         movesBlack: Int,
-        timeWhite: Long,
-        timeBlack: Long,
         agentWhite: Agent,
         agentBlack: Agent
     ) {
         this.winner = winner
         this.movesWhite = movesWhite
         this.movesBlack = movesBlack
-        this.timeWhite = timeWhite
-        this.timeBlack = timeBlack
         this.agentWhite = agentWhite
         this.agentBlack = agentBlack
     }

@@ -12,7 +12,7 @@ class Minimax(val depth: Int = 5, val heuristic: Heuristic) : Agent {
         return "Minimax(d=$depth, h=${heuristic.identifier()})"
     }
 
-    override fun selectMove(gameState: Game): Move {
+    override suspend fun selectMove(gameState: Game): Move {
         val maximizingPlayer = gameState.turn
         val bestMoves: MutableList<Move> = mutableListOf()
         var bestValue = Double.NEGATIVE_INFINITY
