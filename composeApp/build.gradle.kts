@@ -64,6 +64,10 @@ compose.desktop {
     application {
         mainClass = "io.github.amamic1803.breakthrough.MainKt"
 
+        buildTypes.release.proguard {
+            configurationFiles.from(project.file("proguard-rules.pro"))
+        }
+
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
 

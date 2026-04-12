@@ -1,4 +1,4 @@
-package io.github.amamic1803.breakthrough.agents.onnx
+package io.github.amamic1803.breakthrough.agents.shared
 
 import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtEnvironment
@@ -6,7 +6,6 @@ import ai.onnxruntime.OrtSession
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.nio.FloatBuffer
-
 
 actual class OnnxPredictor {
     private val env: OrtEnvironment = OrtEnvironment.getEnvironment()

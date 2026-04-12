@@ -40,6 +40,7 @@ import breakthrough.composeapp.generated.resources.white_pawn
 import io.github.amamic1803.breakthrough.agents.Agent
 import io.github.amamic1803.breakthrough.agents.Human
 import io.github.amamic1803.breakthrough.agents.Minimax
+import io.github.amamic1803.breakthrough.agents.PolicyNetwork
 import io.github.amamic1803.breakthrough.agents.Random
 import io.github.amamic1803.breakthrough.agents.heuristics.CentreProximity
 import io.github.amamic1803.breakthrough.agents.heuristics.Combined
@@ -70,7 +71,8 @@ val heuristic = Combined(
 private val agents = listOf(
     Human(),
     Random(),
-    Minimax(5, heuristic = heuristic)
+    Minimax(5, heuristic = heuristic),
+    PolicyNetwork()
 )
 
 
