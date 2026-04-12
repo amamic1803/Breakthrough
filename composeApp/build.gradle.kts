@@ -53,6 +53,11 @@ kotlin {
             implementation(compose.desktop.currentOs)
             implementation(libs.kotlinx.coroutines.swing)
         }
+
+        // add agents resources to the web target, so that they can be loaded by the app in the browser
+        webMain {
+            resources.srcDir(project(":agents").file("src/commonMain/resources"))
+        }
     }
 }
 
