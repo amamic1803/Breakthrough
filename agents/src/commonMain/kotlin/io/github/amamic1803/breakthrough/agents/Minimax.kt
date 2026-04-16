@@ -76,7 +76,7 @@ class Minimax(val depth: Int = 5, val heuristic: Heuristic) : Agent {
             ?: throw IllegalStateException("No moves available for player ${gameState.turn} in state $gameState")
 
         if (maximizingPlayer == gameState.turn) {
-            var maxVal = Double.NEGATIVE_INFINITY
+            var maxVal = alpha
             for (move in moves) {
                 val newGameState = gameState.copy()
                 newGameState.move(move)
@@ -88,7 +88,7 @@ class Minimax(val depth: Int = 5, val heuristic: Heuristic) : Agent {
             }
             return maxVal
         } else {
-            var minVal = Double.POSITIVE_INFINITY
+            var minVal = beta
             for (move in moves) {
                 val newGameState = gameState.copy()
                 newGameState.move(move)
