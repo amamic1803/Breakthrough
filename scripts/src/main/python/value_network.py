@@ -85,6 +85,7 @@ def minimax(game: Game, depth: int, maximizing_player: Player, value_net: ValueN
                 return alpha
         return min_val
 
+@torch.no_grad()
 def choose_move(game: Game, model: ValueNetwork, epsilon = 0.035) -> int:
     best_move = None
     best_value = -float("inf")
@@ -116,22 +117,22 @@ def play_game_td0(game: Game, value_net: ValueNetwork, target_net: ValueNetwork,
         chosen_move = choose_move(game, value_net)
         game.move(chosen_move)
 
-        if game.winner == Player.WHITE:
-            reward = 1
-        elif game.winner == Player.BLACK:
-            reward = -1
+        if game.winner is not None:
+            if game.winner != game.turn:  # the player who just moved won
+                reward = 1
+            else:
+                reward = -1
         else:
             reward = 0
 
         trajectory.append((current_state, reward))
-        print(",", end="")
 
     data = []
     for i, (state, reward) in enumerate(trajectory):
         if i < len(trajectory) - 1:
-            target = reward + gamma * target_net(trajectory[i + 1][0])  # todo fix flipping
+            target = reward + gamma * -target_net(trajectory[i + 1][0])
         else:
-            target = torch.tensor(reward, dtype=torch.float32)
+            target = torch.tensor([[reward]], dtype=torch.float32)
         data.append((state, target))
 
     return data
@@ -140,12 +141,12 @@ def play_game_td0(game: Game, value_net: ValueNetwork, target_net: ValueNetwork,
 def train(
     game: Game,
     value_net: ValueNetwork,
-    episodes: int = 100000,
-    games_per_episode: int = 3,
-    subepochs_per_episode: int = 50,
+    episodes: int = 10_000,
+    games_per_episode: int = 5,
+    subepochs_per_episode: int = 200,
     learning_rate: float = 0.001,
     checkpoint_frequency: int = 50,
-    batch_size: int = 10,
+    batch_size: int = 256,
 ) -> int:
     if learning_rate <= 0 or checkpoint_frequency <= 0 or games_per_episode <= 0 or subepochs_per_episode <= 0 or batch_size <= 0:
         raise ValueError("learning_rate, checkpoint_frequency, games_per_episode, subepochs_per_episode and batch_size must be positive")
@@ -176,19 +177,17 @@ def train(
         for i in range(games_per_episode):
             data = play_game_td0(game, value_net, target_net)
             replay_buffer.extend(data)
-            print(".", end="")
 
         print(f" | replay buffer: {len(replay_buffer):5d}", end="")
 
         # training
         if len(replay_buffer) < batch_size:
+            print(" | not enough data for training, skipping")
             continue
         total_loss = 0
         for subepoch in range(subepochs_per_episode):
             batch = random.sample(replay_buffer, batch_size)
             states, targets = zip(*batch)
-            print(states)  # todo fix targets
-            print(targets)
             states = torch.cat(states)
             targets = torch.cat(targets)
 
@@ -233,7 +232,7 @@ def main():
 
     if sys.argv[1] == "train":
         # training
-        train(game, model, episodes=100000, checkpoint_frequency=500)
+        train(game, model, episodes=100, checkpoint_frequency=10)
     elif sys.argv[1] == "export":
         # loading checkpoint
         last_episode = train(game, model, episodes=0)
