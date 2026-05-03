@@ -45,6 +45,7 @@ kotlin {
         }
         webMain.dependencies {
             implementation(npm("onnxruntime-web", libs.versions.onnxruntime.get()))
+            implementation(libs.kotlinx.browser)
         }
     }
 }

@@ -94,7 +94,7 @@ def train(
     model: PolicyNetwork,
     episodes: int = 100000,
     learning_rate: float = 0.001,
-    checkpoint_frequency: int = 500,
+    checkpoint_frequency: int = 1000,
 ) -> int:
     if learning_rate <= 0 or checkpoint_frequency <= 0:
         raise ValueError("learning_rate and checkpoint_frequency must be positive")
@@ -151,7 +151,7 @@ def main():
 
     if sys.argv[1] == "train":
         # training
-        train(game, model, episodes=100000, checkpoint_frequency=500)
+        train(game, model, episodes=100000, checkpoint_frequency=1000)
     elif sys.argv[1] == "export":
         # loading checkpoint
         last_episode = train(game, model, episodes=0)

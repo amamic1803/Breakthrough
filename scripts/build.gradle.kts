@@ -29,6 +29,22 @@ pythonPlugin {
 }
 
 tasks {
+    register<JavaExec>("runMainKt") {
+        group = "application"
+        description = "Runs MainKt"
+
+        classpath = sourceSets["main"].runtimeClasspath
+        mainClass.set("io.github.amamic1803.breakthrough.scripts.MainKt")
+    }
+
+    register<JavaExec>("runHeuristicWeightsGridSearch") {
+        group = "application"
+        description = "Runs HeuristicWeightsGridSearchKt"
+
+        classpath = sourceSets["main"].runtimeClasspath
+        mainClass.set("io.github.amamic1803.breakthrough.scripts.HeuristicWeightsGridSearchKt")
+    }
+
     register<JavaExec>("runHeuristicWeightsRandomSearch") {
         group = "application"
         description = "Runs HeuristicWeightsRandomSearchKt"

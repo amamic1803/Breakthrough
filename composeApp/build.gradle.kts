@@ -53,6 +53,11 @@ kotlin {
             implementation(compose.desktop.currentOs)
             implementation(libs.kotlinx.coroutines.swing)
         }
+
+        // add agents resources to the web target, so that they can be loaded by the app in the browser
+        webMain {
+            resources.srcDir(project(":agents").file("src/commonMain/resources"))
+        }
     }
 }
 
@@ -63,6 +68,10 @@ dependencies {
 compose.desktop {
     application {
         mainClass = "io.github.amamic1803.breakthrough.MainKt"
+
+        buildTypes.release.proguard {
+            configurationFiles.from(project.file("proguard-rules.pro"))
+        }
 
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)

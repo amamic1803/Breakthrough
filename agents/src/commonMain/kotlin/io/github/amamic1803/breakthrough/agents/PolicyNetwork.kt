@@ -1,20 +1,22 @@
 package io.github.amamic1803.breakthrough.agents
 
-import io.github.amamic1803.breakthrough.agents.onnx.OnnxPredictor
+import io.github.amamic1803.breakthrough.agents.shared.OnnxPredictor
+import io.github.amamic1803.breakthrough.agents.shared.ResourceLoader
 import io.github.amamic1803.breakthrough.core.Game
 import io.github.amamic1803.breakthrough.core.Move
 
 
 class PolicyNetwork : Agent {
-    private val predictor = OnnxPredictor(modelBytes = loadModelBytes())
+    private var predictor: OnnxPredictor? = null
 
     override fun identifier(): String {
         return "PolicyNetwork"
     }
 
     override suspend fun selectMove(gameState: Game): Move {
+        loadModel()
         val inputData = gameState.state()
-        val outputData = predictor.predict(inputData)
+        val outputData = predictor!!.predict(inputData, inputName = "board", outputName = "policy")
 
         // mask + argmax
 
@@ -37,10 +39,13 @@ class PolicyNetwork : Agent {
         return Move(bestMoveIndex)
     }
 
-    private fun loadModelBytes(): ByteArray {
-        // Load the ONNX model bytes from resources or file system
-        // This is a placeholder implementation and should be replaced with actual loading logic
-        return ByteArray(0) // Replace with actual model bytes
+    private suspend fun loadModel() {
+        if (predictor == null) {
+            val bytes = ResourceLoader.readBytes("models/policy_network_0110000.onnx")
+            predictor = OnnxPredictor(
+                modelBytes = bytes
+            )
+        }
     }
 
     override fun equals(other: Any?): Boolean {

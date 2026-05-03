@@ -1,4 +1,4 @@
-package io.github.amamic1803.breakthrough.agents.onnx
+package io.github.amamic1803.breakthrough.agents.shared
 
 expect class OnnxPredictor {
     constructor(modelBytes: ByteArray)

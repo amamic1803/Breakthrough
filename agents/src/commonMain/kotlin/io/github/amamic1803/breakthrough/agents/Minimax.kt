@@ -4,10 +4,15 @@ import io.github.amamic1803.breakthrough.agents.heuristics.Heuristic
 import io.github.amamic1803.breakthrough.core.Game
 import io.github.amamic1803.breakthrough.core.Move
 import io.github.amamic1803.breakthrough.core.Player
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.yield
 import kotlin.math.max
 import kotlin.math.min
 
 class Minimax(val depth: Int = 5, val heuristic: Heuristic) : Agent {
+    private var exploredNodes: Int = 0
+
     override fun identifier(): String {
         return "Minimax(d=$depth, h=${heuristic.identifier()})"
     }
@@ -36,13 +41,23 @@ class Minimax(val depth: Int = 5, val heuristic: Heuristic) : Agent {
             ?: throw IllegalStateException("No valid moves found for player $maximizingPlayer in state $gameState")
     }
 
-    private fun minimax(
+    suspend fun checkpoint() {
+        exploredNodes++
+        if (exploredNodes % 2048 == 0) {
+            // On web/wasm this gives the event loop a chance to render and process input.
+            currentCoroutineContext().ensureActive()
+            yield()
+        }
+    }
+
+    suspend fun minimax(
         gameState: Game,
         maximizingPlayer: Player,
         depth: Int = 0,
         alpha: Double = Double.NEGATIVE_INFINITY,
         beta: Double = Double.POSITIVE_INFINITY,
     ): Double {
+        checkpoint()
 
         val winner = gameState.status().winner()
         if (winner != null) {
@@ -61,7 +76,7 @@ class Minimax(val depth: Int = 5, val heuristic: Heuristic) : Agent {
             ?: throw IllegalStateException("No moves available for player ${gameState.turn} in state $gameState")
 
         if (maximizingPlayer == gameState.turn) {
-            var maxVal = Double.NEGATIVE_INFINITY
+            var maxVal = alpha
             for (move in moves) {
                 val newGameState = gameState.copy()
                 newGameState.move(move)
@@ -73,7 +88,7 @@ class Minimax(val depth: Int = 5, val heuristic: Heuristic) : Agent {
             }
             return maxVal
         } else {
-            var minVal = Double.POSITIVE_INFINITY
+            var minVal = beta
             for (move in moves) {
                 val newGameState = gameState.copy()
                 newGameState.move(move)
