@@ -2,6 +2,7 @@ from pathlib import Path
 import sys
 import torch
 import torch.distributions as distributions
+import torch.nn.functional as F
 import torch.nn as nn
 import torch.optim as optim
 
@@ -14,27 +15,31 @@ EXPORT_DIR = Path(__file__).resolve().parent / "exports"
 
 
 class PolicyNetwork(nn.Module):
-    def __init__(self, rows: int = 8, cols: int = 8, channels: int = 3):
+    def __init__(self, rows: int = Game.ROWS, cols: int = Game.COLS, channels: int = 2):
         super().__init__()
-        board = rows * cols
-        self.conv = nn.Sequential(
-            nn.Conv2d(channels, board, kernel_size=3, padding=1),
-            nn.ReLU(),
-            nn.Conv2d(board, board * 2, kernel_size=3, padding=1),
-            nn.ReLU(),
-            nn.Conv2d(board * 2, board * 2, kernel_size=3, padding=1),
-            nn.ReLU(),
-        )
-        self.fc = nn.Sequential(
-            nn.Flatten(),
-            nn.Linear(board * 2 * board, Game.TOTAL_MOVES * 2),
-            nn.ReLU(),
-            nn.Linear(Game.TOTAL_MOVES * 2, Game.TOTAL_MOVES),
-        )
+
+        board_size = rows * cols
+
+        self.conv1 = nn.Conv2d(channels, board_size // 2, kernel_size=3, padding=1)
+        self.conv2 = nn.Conv2d(board_size // 2, board_size, kernel_size=3, padding=1)
+        self.conv3 = nn.Conv2d(board_size, board_size, kernel_size=3, padding=1)
+
+        self.fc1 = nn.Linear(board_size * board_size, Game.TOTAL_MOVES * 2)
+        self.fc2 = nn.Linear(Game.TOTAL_MOVES * 2, Game.TOTAL_MOVES)
+
+        self.dropout = nn.Dropout(0.15)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        x = self.conv(x)
-        logits = self.fc(x)
+        x = F.relu(self.conv1(x))
+        x = F.relu(self.conv2(x))
+        x = F.relu(self.conv3(x))
+
+        x = torch.flatten(x, 1)
+        x = self.dropout(x)
+
+        x = F.relu(self.fc1(x))
+        logits = self.fc2(x)
+
         return logits
 
 
@@ -45,7 +50,7 @@ def play_episode(game: Game, model: PolicyNetwork) -> tuple[list[torch.Tensor], 
     log_probs: list[torch.Tensor] = []
 
     while True:
-        state = game.state  # (1, 3, rows, cols)
+        state = game.state  # (1, 2, rows, cols)
 
         # forward pass
         logits = model(state)  # (1, moves)

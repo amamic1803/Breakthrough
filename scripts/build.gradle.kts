@@ -69,4 +69,23 @@ tasks {
         environment = mapOf("PYTHONIOENCODING" to "utf-8")
         dependsOn(pipInstall)
     }
+
+    register<VenvTask>("valueNetworkTrain") {
+        group = "application"
+        description = "Runs value_network.py train"
+
+        workingDir = projectDir.resolve("src/main/python")
+        args = listOf("-u", "value_network.py", "train")
+        dependsOn(pipInstall)
+    }
+
+    register<VenvTask>("valueNetworkExport") {
+        group = "application"
+        description = "Runs value_network.py export"
+
+        workingDir = projectDir.resolve("src/main/python")
+        args = listOf("-u", "value_network.py", "export")
+        environment = mapOf("PYTHONIOENCODING" to "utf-8")
+        dependsOn(pipInstall)
+    }
 }
