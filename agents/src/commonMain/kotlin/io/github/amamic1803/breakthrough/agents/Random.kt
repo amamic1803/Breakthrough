@@ -9,8 +9,7 @@ class Random : Agent {
     }
 
     override suspend fun selectMove(gameState: Game): Move {
-        val moves = gameState.movesAll(gameState.turn)?.asSequence()?.toList()
-            ?: throw IllegalStateException("No moves available for player ${gameState.turn} in state $gameState")
+        val moves = gameState.movesAll(gameState.turn).asSequence().toList()
         return moves.randomOrNull()
             ?: throw IllegalStateException("No moves available for player ${gameState.turn} in state $gameState")
     }

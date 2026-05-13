@@ -29,15 +29,12 @@ class OwnBackRankCount : Heuristic() {
     }
 
     override fun evaluate(gameState: Game, player: Player): Double {
-        return MAXIMUM - when (player) {
-            Player.WHITE -> (gameState.whitePiecesBitboard and 0x00000000000000FFuL).countOneBits()
-                .toDouble()
-
-            Player.BLACK -> (gameState.blackPiecesBitboard and 0xFF00000000000000uL).countOneBits()
-                .toDouble()
-
-            Player.NONE -> throw IllegalArgumentException("Player.NONE is not a valid player for evaluation.")
+        val count = if (player == gameState.turn) {
+            (gameState.currentPiecesBitboard and 0x00000000000000FFuL).countOneBits()
+        } else {
+            (gameState.opponentPiecesBitboard and 0xFF00000000000000uL).countOneBits()
         }
+        return MAXIMUM - count.toDouble()
     }
 
     override fun copy(): OwnBackRankCount {

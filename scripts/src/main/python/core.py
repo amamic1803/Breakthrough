@@ -162,15 +162,15 @@ class Game:
         if 0 <= src_row < self.ROWS - 1 and 1 <= src_col < self.COLS - 1:
             # group1
             id_base = (src_row * (self.COLS - 2) + src_col - 1) * 3
-            id_offset = (-1, 0, 1).index(direction)
+            id_offset = direction + 1
         elif 0 <= src_row < self.ROWS - 1 and src_col == 0:
             # group2
             id_base = self.__GROUP1 + src_row * 2
-            id_offset = (0, 1).index(direction)
+            id_offset = direction
         elif 0 <= src_row < self.ROWS - 1 and src_col == self.COLS - 1:
             # group3
             id_base = self.__GROUP2 + src_row * 2
-            id_offset = (-1, 0).index(direction)
+            id_offset = direction + 1
         else:
             raise ValueError("Invalid move")
 

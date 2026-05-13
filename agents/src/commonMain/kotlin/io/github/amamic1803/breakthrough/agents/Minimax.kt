@@ -18,16 +18,14 @@ class Minimax(val depth: Int = 5, val heuristic: Heuristic) : Agent {
     }
 
     override suspend fun selectMove(gameState: Game): Move {
-        val maximizingPlayer = gameState.turn
         val bestMoves: MutableList<Move> = mutableListOf()
         var bestValue = Double.NEGATIVE_INFINITY
-        val moves = gameState.movesAll(maximizingPlayer)
-            ?: throw IllegalStateException("No moves available for player $maximizingPlayer in state $gameState")
+        val moves = gameState.movesAll(gameState.turn)
 
         for (move in moves) {
             val newGameState = gameState.copy()
             newGameState.move(move)
-            val moveValue = minimax(newGameState, maximizingPlayer, depth = 1)
+            val moveValue = minimax(newGameState, gameState.turn, depth = 1)
             if (moveValue == bestValue) {
                 bestMoves.add(move)
             } else if (moveValue > bestValue) {
@@ -38,7 +36,7 @@ class Minimax(val depth: Int = 5, val heuristic: Heuristic) : Agent {
         }
 
         return bestMoves.randomOrNull()
-            ?: throw IllegalStateException("No valid moves found for player $maximizingPlayer in state $gameState")
+            ?: throw IllegalStateException("No valid moves found for player ${gameState.turn} in state $gameState")
     }
 
     suspend fun checkpoint() {
@@ -59,7 +57,7 @@ class Minimax(val depth: Int = 5, val heuristic: Heuristic) : Agent {
     ): Double {
         checkpoint()
 
-        val winner = gameState.status().winner()
+        val winner = gameState.winner()
         if (winner != null) {
             return if (maximizingPlayer == winner) {
                 Double.POSITIVE_INFINITY
@@ -73,7 +71,6 @@ class Minimax(val depth: Int = 5, val heuristic: Heuristic) : Agent {
         }
 
         val moves = gameState.movesAll(gameState.turn)
-            ?: throw IllegalStateException("No moves available for player ${gameState.turn} in state $gameState")
 
         if (maximizingPlayer == gameState.turn) {
             var maxVal = alpha

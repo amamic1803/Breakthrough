@@ -29,10 +29,10 @@ class Material : Heuristic() {
     }
 
     override fun evaluate(gameState: Game, player: Player): Double {
-        return when (player) {
-            Player.WHITE -> gameState.whitePiecesBitboard.countOneBits().toDouble()
-            Player.BLACK -> gameState.blackPiecesBitboard.countOneBits().toDouble()
-            Player.NONE -> throw IllegalArgumentException("Player.NONE is not a valid player for evaluation")
+        return if (player == gameState.turn) {
+            gameState.currentPiecesBitboard.countOneBits().toDouble()
+        } else {
+            gameState.opponentPiecesBitboard.countOneBits().toDouble()
         }
     }
 

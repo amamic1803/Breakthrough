@@ -21,7 +21,6 @@ class PolicyNetwork : Agent {
         // mask + argmax
 
         val legalMoves = gameState.movesAll(gameState.turn)
-        require(legalMoves != null) { "No legal moves available for the current game state." }
 
         var bestMoveIndex = -1
         var bestMoveValue = Float.NEGATIVE_INFINITY

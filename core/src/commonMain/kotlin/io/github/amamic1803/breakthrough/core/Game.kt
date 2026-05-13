@@ -8,30 +8,22 @@ class Game {
         /** The number of columns on the game board. Default is 8 for a standard chessboard. */
         const val COLS: Int = 8
 
-        /** Converts an index in the internal board representation to a corresponding board position represented as a pair of (row, column) indices.
-         * The board is represented as a one-dimensional list (bitboard) where the index is calculated based on the row and column.
-         * @param index An integer index corresponding to a position in the internal board representation.
-         * @return A pair of integers representing the row and column of the board position (row, column) corresponding to the given index.
-         */
-        internal fun indexToPosition(index: Int): Pair<Int, Int> {
-            if (index !in 0 until ROWS * COLS) {
-                throw IllegalArgumentException("Index out of bounds")
-            }
-            return Pair(index / COLS, index % COLS)
-        }
-
-        /** Converts a board position represented as a pair of (row, column) indices to a corresponding index in the internal board representation.
-         * The board is represented as a one-dimensional list (bitboard) where the index is calculated based on the row and column.
-         * @param position A pair of integers representing the row and column of the board position (row, column).
-         * @return An integer index corresponding to the given board position in the internal representation.
-         */
-        internal fun positionToIndex(position: Pair<Int, Int>): Int {
-            if (position.first !in 0 until ROWS || position.second !in 0 until COLS) {
-                throw IllegalArgumentException("Position out of bounds")
-            }
-            return position.first * COLS + position.second
+        /** Reverse the bits of a [ULong] value. */
+        private fun reverseBits(x: ULong): ULong {
+            var n = x
+            n = (n and 0x5555555555555555uL) shl 1 or (n shr 1 and 0x5555555555555555uL)
+            n = (n and 0x3333333333333333uL) shl 2 or (n shr 2 and 0x3333333333333333uL)
+            n = (n and 0x0F0F0F0F0F0F0F0FuL) shl 4 or (n shr 4 and 0x0F0F0F0F0F0F0F0FuL)
+            n = (n and 0x00FF00FF00FF00FFuL) shl 8 or (n shr 8 and 0x00FF00FF00FF00FFuL)
+            n = (n and 0x0000FFFF0000FFFFuL) shl 16 or (n shr 16 and 0x0000FFFF0000FFFFuL)
+            n = (n and 0x00000000FFFFFFFFuL) shl 32 or (n shr 32 and 0x00000000FFFFFFFFuL)
+            return n
         }
     }
+
+
+
+
 
     // which player's turn it is, true for white, false for black
     var turn: Player = Player.WHITE
@@ -43,93 +35,192 @@ class Game {
     // corresponds to the first row, the next byte to the second row, and so on
     // the least significant bit is the left-bottom square (0,0) and
     // the most significant bit is the top-right square (7,7)
-    var whitePiecesBitboard: ULong = 0u
+
+    /** The pieces of the player whose turn it is, represented as a bitboard. */
+    var currentPiecesBitboard: ULong = 0u
         private set
-    var blackPiecesBitboard: ULong = 0u
+
+    /** The pieces of the opponent player, represented as a bitboard. */
+    var opponentPiecesBitboard: ULong = 0u
         private set
+
+    // flag to indicate if the game is over (used for faster game over checks without having to
+    // check win conditions every time, it is automatically updated whenever a move is made)
+    private var gameOver: Boolean = false
+
+
+
+
 
     /** Initializes a new game with the default starting positions for both players and sets the turn to white. */
     constructor() {
         reset()
     }
 
-    /** Initializes a new game with the specified turn and piece positions. */
-    constructor(turn: Player, whitePieces: ULong, blackPieces: ULong) {
+    /** Initializes a new game with the specified state. */
+    private constructor(turn: Player, currentPiecesBitboard: ULong, opponentPiecesBitboard: ULong, gameOver: Boolean) {
         this.turn = turn
-        this.whitePiecesBitboard = whitePieces
-        this.blackPiecesBitboard = blackPieces
+        this.currentPiecesBitboard = currentPiecesBitboard
+        this.opponentPiecesBitboard = opponentPiecesBitboard
+        this.gameOver = gameOver
     }
 
-    /** Returns the current status of the game, based on the positions of the pieces on the board.
-     *  The method checks if either player has won by reaching the opposite side of the board or
-     *  if one player has no pieces left.
-     *  If neither condition is met, it returns ONGOING.
-     *  @return The current status of the game as a [Status] enum value (ONGOING, WHITE_WINS, or BLACK_WINS).
+
+
+
+
+    /** Resets the game to the initial state with pieces in their starting positions. */
+    fun reset() {
+        turn = Player.WHITE
+        currentPiecesBitboard = 0x000000000000FFFFu
+        opponentPiecesBitboard = 0xFFFF000000000000u
+        gameOver = false
+    }
+
+    /** Flattened state tensor from current player's perspective (original shape (1, 2, rows, cols)).
+     * First channel are the current player's pieces, second channel are the opponent's pieces.
+     * Used as input for neural networks. */
+    fun state(): FloatArray {
+        val flat = FloatArray(2 * ROWS * COLS)
+        var current = currentPiecesBitboard
+        var opponent = opponentPiecesBitboard
+        // currents pieces in channel 0
+        for (i in 0 until ROWS * COLS) {
+            if (current and 1uL != 0uL) {
+                flat[i] = 1f
+            } else {
+                flat[i] = 0f
+            }
+            current = current shr 1
+        }
+        // opponents pieces in channel 1
+        for (i in ROWS * COLS until 2 * ROWS * COLS) {
+            if (opponent and 1uL != 0uL) {
+                flat[i] = 1f
+            } else {
+                flat[i] = 0f
+            }
+            opponent = opponent shr 1
+        }
+        return flat
+    }
+
+    /** Return the winning player if the game is over, or null if the game is still ongoing. */
+    fun winner(): Player? {
+        if (gameOver) {
+            return turn.opponent()
+        }
+        return null
+    }
+
+    /**
+     * Attempts to move a piece from its current location to a new location.
+     * @param move A Move object representing the source and destination positions of the piece to be moved.
+     * @return true if the move was successful, false if the move was invalid.
      */
-    fun status(): Status {
-        if (blackPiecesBitboard == 0uL || whitePiecesBitboard and 0xFF00000000000000uL != 0uL) {
-            return Status.WHITE_WINS
+    fun move(move: Move): Boolean {
+        if (gameOver) {
+            return false
         }
-        if (whitePiecesBitboard == 0uL || blackPiecesBitboard and 0x00000000000000FFuL != 0uL) {
-            return Status.BLACK_WINS
+
+        val pieceMask = 1uL shl (move.src.first * COLS + move.src.second)
+        val dstMask = 1uL shl (move.dst.first * COLS + move.dst.second)
+
+        // check if the piece belongs to the current player
+        if ((currentPiecesBitboard and pieceMask) == 0uL) {
+            return false
         }
-        return Status.ONGOING
+
+        // check that destination isn't occupied by current player's piece
+        if ((currentPiecesBitboard and dstMask) != 0uL) {
+            return false
+        }
+
+        // check that possible straight ahead destination isn't occupied by opponent's piece
+        if (move.dst.second == move.src.second && (opponentPiecesBitboard and dstMask) != 0uL) {
+            return false
+        }
+
+        // make the move
+        currentPiecesBitboard = (currentPiecesBitboard and pieceMask.inv()) or dstMask
+        opponentPiecesBitboard = opponentPiecesBitboard and dstMask.inv()
+
+        // check for game over
+        if (currentPiecesBitboard and 0xFF00000000000000uL != 0uL || opponentPiecesBitboard == 0uL) {
+            gameOver = true
+        }
+
+        // switch perspective by swapping and reversing the bitboards
+        // (since the board is symmetric, we can just reverse the bits to get the opponent's perspective)
+        val temp = currentPiecesBitboard
+        currentPiecesBitboard = reverseBits(opponentPiecesBitboard)
+        opponentPiecesBitboard = reverseBits(temp)
+
+        // switch turns
+        turn = turn.opponent()
+
+        return true
     }
 
-    /** Returns a 2D array representing the current state of the game board, where each element is a
-     *  [Player] enum value indicating which player occupies that tile (or NONE if the tile is empty).
+
+
+
+
+    /** Returns a 2D array representing the current state of the game board (from white's perspective),
+     *  where each element is a [Player] enum value indicating which player occupies that tile or null.
      *  The array is structured such that the first dimension corresponds to rows and the second
      *  dimension corresponds to columns, with the bottom-left corner of the board at index (0,0)
-     *  and the top-right corner at index (ROWS-1,COLS-1).
+     *  and the top-right corner at index (ROWS-1, COLS-1).
      *  @return A 2D array of Player values representing the current state of the game board.
      */
-    fun board(): Array<Array<Player>> {
-        val board = Array(ROWS) { Array(COLS) { Player.NONE } }
+    fun board(): Array<Array<Player?>> {
+        val board: Array<Array<Player?>> = Array(ROWS) { Array(COLS) { null } }
+        var white: ULong
+        var black: ULong
+        when (turn) {
+            Player.WHITE -> {
+                white = currentPiecesBitboard
+                black = opponentPiecesBitboard
+            }
+            Player.BLACK -> {
+                white = opponentPiecesBitboard
+                black = currentPiecesBitboard
+            }
+        }
         for (row in 0 until ROWS) {
             for (col in 0 until COLS) {
-                board[row][col] = tile(row to col)
+                if (white and 1uL != 0uL) {
+                    board[row][col] = Player.WHITE
+                } else if (black and 1uL != 0uL) {
+                    board[row][col] = Player.BLACK
+                }
+                white = white shr 1
+                black = black shr 1
             }
         }
         return board
     }
 
-    fun state(): FloatArray {
-        val board = board()
-        val flat = FloatArray(3 * ROWS * COLS)
-        // white pieces in channel 0
-        for (row in 0 until ROWS) {
-            for (col in 0 until COLS) {
-                if (board[row][col] == Player.WHITE) {
-                    flat[positionToIndex(row to col)] = 1f
-                }
-            }
-        }
-        // black pieces in channel 1
-        for (row in 0 until ROWS) {
-            for (col in 0 until COLS) {
-                if (board[row][col] == Player.BLACK) {
-                    flat[ROWS * COLS + positionToIndex(row to col)] = 1f
-                }
-            }
-        }
-        // turn in channel 2 (0 for white, 1 for black)
-        val turnValue = if (turn == Player.WHITE) 0f else 1f
-        for (i in 2 * ROWS * COLS until 3 * ROWS * COLS) {
-            flat[i] = turnValue
-        }
-        return flat
-    }
-
     /**
-     * Returns an iterator of positions for all pieces belonging to the specified player.
+     * Returns an iterator of positions (from white's perspective) for all pieces belonging to the specified player.
      * @param player The player for whom to retrieve piece positions (WHITE or BLACK).
      * @return An iterator of pairs of integers representing the row and column of each piece belonging to the specified player.
      */
     fun pieces(player: Player): Iterator<Pair<Int, Int>> {
         val piecesBitboard = when (player) {
-            Player.WHITE -> whitePiecesBitboard
-            Player.BLACK -> blackPiecesBitboard
-            Player.NONE -> throw IllegalArgumentException("Player.NONE is not a valid player for piece retrieval")
+            Player.WHITE -> {
+                when (turn) {
+                    Player.WHITE -> currentPiecesBitboard
+                    Player.BLACK -> reverseBits(opponentPiecesBitboard)
+                }
+            }
+
+            Player.BLACK -> {
+                when (turn) {
+                    Player.WHITE -> opponentPiecesBitboard
+                    Player.BLACK -> reverseBits(currentPiecesBitboard)
+                }
+            }
         }
 
         return object : Iterator<Pair<Int, Int>> {
@@ -143,106 +234,34 @@ class Game {
                 }
                 val pieceIndex = remainingPieces.countTrailingZeroBits()
                 remainingPieces = remainingPieces and (1uL shl pieceIndex).inv()
-                return indexToPosition(pieceIndex)
+                return pieceIndex / COLS to pieceIndex % COLS
             }
         }
-    }
-
-    /** Resets the game to the initial state with pieces in their starting positions. */
-    fun reset() {
-        turn = Player.WHITE
-        whitePiecesBitboard = 0x000000000000FFFFu
-        blackPiecesBitboard = 0xFFFF000000000000u
     }
 
     /**
-     * Attempts to move a piece from its current location to a new location.
-     * @param move A Move object representing the source and destination positions of the piece to be moved.
-     * @return true if the move was successful, false if the move was invalid (e.g., wrong turn, invalid move, destination occupied by my own piece).
-     */
-    fun move(move: Move): Boolean {
-        if (status() != Status.ONGOING) {
-            return false
-        }
-
-        val pieceMask = 1uL shl positionToIndex(move.src)
-        val dstMask = 1uL shl positionToIndex(move.dst)
-
-        var myPieces: ULong
-        var opponentPieces: ULong
-
-        if (turn == Player.WHITE) {
-            // check if the move is valid
-            if (move.dst.first != move.src.first + 1 || move.dst.second !in (move.src.second - 1..move.src.second + 1)) {
-                return false
-            }
-            myPieces = whitePiecesBitboard
-            opponentPieces = blackPiecesBitboard
-        } else {
-            // check if the move is valid
-            if (move.dst.first != move.src.first - 1 || move.dst.second !in (move.src.second - 1..move.src.second + 1)) {
-                return false
-            }
-            myPieces = blackPiecesBitboard
-            opponentPieces = whitePiecesBitboard
-        }
-
-        // check if the piece belongs to the current player
-        if ((myPieces and pieceMask) == 0uL) {
-            return false
-        }
-
-        // check that straight ahead destination isn't occupied by opponent's piece
-        if (move.dst.second == move.src.second && (opponentPieces and dstMask) != 0uL) {
-            return false
-        }
-
-        // check that destination isn't occupied by my own piece
-        if ((myPieces and dstMask) != 0uL) {
-            return false
-        }
-
-        // make the move
-        myPieces = (myPieces and pieceMask.inv()) or dstMask
-        opponentPieces = opponentPieces and dstMask.inv()
-        if (turn == Player.WHITE) {
-            whitePiecesBitboard = myPieces
-            blackPiecesBitboard = opponentPieces
-        } else {
-            blackPiecesBitboard = myPieces
-            whitePiecesBitboard = opponentPieces
-        }
-
-        // switch turns
-        turn = turn.opponent()
-
-        return true
-    }
-
-    /**
-     * Returns an iterator of valid moves for the piece at the given position.
+     * Returns an iterator of valid moves for the piece at the given position, from white's perspective.
      * The piece doesn't have to belong to the player whose turn it is.
      * @param piece A pair of integers representing the row and column of the piece for which to generate valid moves (row, column).
-     * @return An iterator of [Move] objects representing valid moves for the specified piece, or null if there is no piece at that position or if the game is over.
+     * @return An iterator of [Pair<Int, Int>] objects representing valid moves for the specified piece.
      */
-    fun moves(piece: Pair<Int, Int>): Iterator<Move>? {
-        val movesBitboard = movesBitboard(piece) ?: return null
+    fun moves(piece: Pair<Int, Int>): Iterator<Pair<Int, Int>> {
+        val movesBitboard = movesBitboard(piece)
 
-        return object : Iterator<Move> {
-            private var src = piece
+        return object : Iterator<Pair<Int, Int>> {
             private var dstIndex = movesBitboard.countTrailingZeroBits()
             private var moveBits = movesBitboard shr dstIndex
 
             override fun hasNext(): Boolean = moveBits != 0uL
 
-            override fun next(): Move {
+            override fun next(): Pair<Int, Int> {
                 while (true) {
                     if (moveBits and 0x1uL == 0uL) {
                         dstIndex++
                         moveBits = moveBits shr 1
                     } else {
                         moveBits = moveBits shr 1
-                        return Move(src, indexToPosition(dstIndex++))
+                        return dstIndex / COLS to dstIndex % COLS
                     }
                 }
             }
@@ -250,37 +269,57 @@ class Game {
     }
 
     /**
-     * Returns a bitboard representing the valid moves for the piece at the given position.
+     * Returns a bitboard representing the valid moves for the piece at the given position, from white's perspective.
      * The piece doesn't have to belong to the player whose turn it is.
      * @param piece A pair of integers representing the row and column of the piece for which to generate valid moves (row, column).
      * @return A ULong bitboard where bits set to 1 represent valid moves for the specified piece, or null if there is no piece at that position or if the game is over.
      */
-    fun movesBitboard(piece: Pair<Int, Int>): ULong? {
-        if (status() != Status.ONGOING) {
-            return null
+    fun movesBitboard(piece: Pair<Int, Int>): ULong {
+        if (gameOver) {
+            return 0uL
         }
 
-        val turn = tile(piece)
-        if (turn == Player.NONE) {
-            return null
+        if (piece.first !in 0 until ROWS || piece.second !in 0 until COLS) {
+            return 0uL
+        }
+
+        val pieceIndex = piece.first * COLS + piece.second
+        val pieceMask = 1uL shl pieceIndex
+
+        val whiteBitboard: ULong
+        val blackBitboard: ULong
+        when (turn) {
+            Player.WHITE -> {
+                whiteBitboard = currentPiecesBitboard
+                blackBitboard = opponentPiecesBitboard
+            }
+            Player.BLACK -> {
+                whiteBitboard = reverseBits(opponentPiecesBitboard)
+                blackBitboard = reverseBits(currentPiecesBitboard)
+            }
         }
 
         var myPieces: ULong
         var opponentPieces: ULong
         var nextRow: Int
-        if (turn == Player.WHITE) {
-            myPieces = whitePiecesBitboard
-            opponentPieces = blackPiecesBitboard
+        if (whiteBitboard and pieceMask != 0uL) {
+            myPieces = whiteBitboard
+            opponentPieces = blackBitboard
             nextRow = piece.first + 1
-        } else {
-            myPieces = blackPiecesBitboard
-            opponentPieces = whitePiecesBitboard
+        } else if (blackBitboard and pieceMask != 0uL) {
+            myPieces = blackBitboard
+            opponentPieces = whiteBitboard
             nextRow = piece.first - 1
+        } else {
+            // no piece at the given position
+            return 0uL
         }
 
         var movesBitboard: ULong = 0u
 
-        val moveMask = 1uL shl positionToIndex(nextRow to piece.second)
+        val moveIndex = nextRow * COLS + piece.second
+        val moveMask = 1uL shl moveIndex
+
         if ((myPieces or opponentPieces) and moveMask == 0uL) {
             movesBitboard = movesBitboard or moveMask
         }
@@ -302,22 +341,45 @@ class Game {
 
     /**
      * Returns an iterator of valid moves for all pieces belonging to the specified player.
+     * Note that it is a logical error to call [move] method with a one of the moves generated for
+     * a player who doesn't have the turn.
      * @param player The player for whom to generate valid moves (WHITE or BLACK).
-     * @return An iterator of [Move] objects representing valid moves for all pieces belonging to the specified player, or null if the game is over.
+     * @return An iterator of [Move] objects representing valid moves for all pieces belonging to the specified player.
      */
-    fun movesAll(player: Player): Iterator<Move>? {
-        if (status() != Status.ONGOING) {
-            return null
+    fun movesAll(player: Player): Iterator<Move> {
+        if (gameOver) {
+            return emptyList<Move>().iterator()
         }
 
-        var remainingPieces = when (player) {
-            Player.WHITE -> whitePiecesBitboard
-            Player.BLACK -> blackPiecesBitboard
-            Player.NONE -> throw IllegalArgumentException("Player.NONE is not a valid player for move generation")
+        var remainingPieces: ULong
+        when (turn) {
+            Player.WHITE -> {
+                remainingPieces = when (player) {
+                    Player.WHITE -> {
+                        currentPiecesBitboard
+                    }
+
+                    Player.BLACK -> {
+                        opponentPiecesBitboard
+                    }
+                }
+            }
+            Player.BLACK -> {
+                remainingPieces = when (player) {
+                    Player.WHITE -> {
+                        reverseBits(opponentPiecesBitboard)
+                    }
+
+                    Player.BLACK -> {
+                        reverseBits(currentPiecesBitboard)
+                    }
+                }
+            }
         }
 
         return object : Iterator<Move> {
-            private var currentMoves: Iterator<Move>? = null
+            private var currentMoves: Iterator<Pair<Int, Int>>? = null
+            private var currentPosition: Pair<Int, Int> = 0 to 0
 
             init {
                 advance()
@@ -325,7 +387,7 @@ class Game {
 
             private fun advance() {
                 while (true) {
-                    if (currentMoves != null && currentMoves!!.hasNext()) {
+                    if (this.hasNext()) {
                         return
                     }
 
@@ -336,78 +398,78 @@ class Game {
 
                     val pieceIndex = remainingPieces.countTrailingZeroBits()
                     remainingPieces = remainingPieces and (1uL shl pieceIndex).inv()
-                    val piecePosition = indexToPosition(pieceIndex)
-                    currentMoves = moves(piecePosition)
+                    currentPosition = pieceIndex / COLS to pieceIndex % COLS
+                    currentMoves = moves(currentPosition)
                 }
             }
 
             override fun hasNext(): Boolean {
-                return currentMoves != null
+                return currentMoves != null && currentMoves!!.hasNext()
             }
 
             override fun next(): Move {
                 val it = currentMoves ?: throw NoSuchElementException()
                 val ret = it.next()
                 advance()
-                return ret
+                return Move(currentPosition, ret)
             }
         }
     }
 
     /**
-     * Returns a bitboard representing all valid moves for the specified player,
-     * where bits set to 1 represent valid destination squares for some (one or more) piece belonging to that player.
+     * Returns a bitboard representing all valid moves for the specified player, from white's perspective.
      * @param player The player for whom to generate valid moves (WHITE or BLACK).
      * @return A ULong bitboard where bits set to 1 represent valid destination squares for any piece belonging to the specified player, or null if the game is over.
      */
-    fun movesAllBitboard(player: Player): ULong? {
-        if (status() != Status.ONGOING) {
-            return null
+    fun movesAllBitboard(player: Player): ULong {
+        if (gameOver) {
+            return 0uL
         }
 
-        var pieces = when (player) {
-            Player.WHITE -> whitePiecesBitboard
-            Player.BLACK -> blackPiecesBitboard
-            Player.NONE -> throw IllegalArgumentException("Player.NONE is not a valid player for move generation")
+        var pieces: ULong
+        when (turn) {
+            Player.WHITE -> {
+                pieces = when (player) {
+                    Player.WHITE -> {
+                        currentPiecesBitboard
+                    }
+
+                    Player.BLACK -> {
+                        opponentPiecesBitboard
+                    }
+                }
+            }
+            Player.BLACK -> {
+                pieces = when (player) {
+                    Player.WHITE -> {
+                        reverseBits(opponentPiecesBitboard)
+                    }
+
+                    Player.BLACK -> {
+                        reverseBits(currentPiecesBitboard)
+                    }
+                }
+            }
         }
 
         var moves = 0uL
 
         while (pieces != 0uL) {
             val pieceIndex = pieces.countTrailingZeroBits()
-            val piecePosition = indexToPosition(pieceIndex)
-            val pieceMoves = movesBitboard(piecePosition) ?: continue
-            moves = moves or pieceMoves
             pieces = pieces and (1uL shl pieceIndex).inv()
+            val piecePosition = pieceIndex / COLS to pieceIndex % COLS
+            val pieceMoves = movesBitboard(piecePosition)
+            moves = moves or pieceMoves
         }
 
         return moves
     }
 
-    /** Returns the player occupying the tile at the given position, or NONE if the tile is empty.
-     * @param position A pair of integers representing the row and column of the board position (row, column) to check.
-     * @return The Player occupying the specified tile, or NONE if the tile is empty.
-     */
-    fun tile(position: Pair<Int, Int>): Player {
-        val mask = 1uL shl positionToIndex(position)
-        return when {
-            (whitePiecesBitboard and mask) != 0uL -> Player.WHITE
-            (blackPiecesBitboard and mask) != 0uL -> Player.BLACK
-            else -> Player.NONE
-        }
-    }
 
-    /** Returns a copy of the current game state, allowing for modifications without affecting the original game.
-     * @param turn The turn to set in the copied game state. Defaults to the current turn of the original game.
-     * @param whitePiecesBitboard The white pieces bitboard to set in the copied game state. Defaults to the current white pieces bitboard of the original game.
-     * @param blackPiecesBitboard The black pieces bitboard to set in the copied game state. Defaults to the current black pieces bitboard of the original game.
-     * @return A new Game instance with the specified turn, white pieces, and black pieces. If any parameter is not provided, it will default to the corresponding value from the original game state.
-     */
-    fun copy(
-        turn: Player = this.turn,
-        whitePiecesBitboard: ULong = this.whitePiecesBitboard,
-        blackPiecesBitboard: ULong = this.blackPiecesBitboard
-    ) = Game(turn, whitePiecesBitboard, blackPiecesBitboard)
+
+
+    /** Returns a copy of the current game state. */
+    fun copy() = Game(turn, currentPiecesBitboard, opponentPiecesBitboard, gameOver)
 
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
@@ -416,30 +478,32 @@ class Game {
         other as Game
 
         if (turn != other.turn) return false
-        if (whitePiecesBitboard != other.whitePiecesBitboard) return false
-        if (blackPiecesBitboard != other.blackPiecesBitboard) return false
+        if (currentPiecesBitboard != other.currentPiecesBitboard) return false
+        if (opponentPiecesBitboard != other.opponentPiecesBitboard) return false
+        if (gameOver != other.gameOver) return false
 
         return true
     }
 
     override fun hashCode(): Int {
         var result = turn.hashCode()
-        result = 31 * result + whitePiecesBitboard.hashCode()
-        result = 31 * result + blackPiecesBitboard.hashCode()
+        result = 31 * result + currentPiecesBitboard.hashCode()
+        result = 31 * result + opponentPiecesBitboard.hashCode()
+        result = 31 * result + gameOver.hashCode()
         return result
     }
 
     override fun toString(): String {
         val turnStr = turn.toString().lowercase()
-            .replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
-        var ret = "Game:\n  turn: $turnStr\n  board:\n"
+        var ret = "Game:\n  - turn: $turnStr\n  - board:\n"
+        val board = board()
         for (row in (ROWS - 1) downTo 0) {
-            ret += "   "
+            ret += "       "
             for (col in 0 until COLS) {
-                val piece = when (tile(row to col)) {
+                val piece = when (board[row][col]) {
                     Player.WHITE -> "W"
                     Player.BLACK -> "B"
-                    Player.NONE -> "."
+                    null -> "."
                 }
                 ret += " $piece"
             }

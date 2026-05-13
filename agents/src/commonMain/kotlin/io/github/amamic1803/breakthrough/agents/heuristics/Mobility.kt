@@ -28,7 +28,7 @@ class Mobility : Heuristic() {
     }
 
     override fun evaluate(gameState: Game, player: Player): Double {
-        return gameState.movesAll(player)?.asSequence()?.count()?.toDouble() ?: 0.0
+        return gameState.movesAll(player).asSequence().count().toDouble()
     }
 
     override fun copy(): Mobility {

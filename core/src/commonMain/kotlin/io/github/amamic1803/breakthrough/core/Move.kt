@@ -1,39 +1,48 @@
 package io.github.amamic1803.breakthrough.core
 
-import kotlin.math.max
-import kotlin.math.min
-
+/** Represents a move in the Breakthrough game, consisting of a source tile and a destination tile. Moves are always represented from the perspective of the player whose turn it is. */
 class Move {
     companion object {
-        // group1 are moves from non-edge tiles (6 possible moves from each tile)
-        private const val GROUP1 = (Game.ROWS - 2) * (Game.COLS - 2) * 6
-        // group2 are moves from left edge tiles without corners (4 possible moves from each tile)
-        private const val GROUP2 = GROUP1 + (Game.ROWS - 2) * 4
-        // group3 are moves from right edge tiles without corners (4 possible moves from each tile)
-        private const val GROUP3 = GROUP2 + (Game.ROWS - 2) * 4
-        // group4 are moves from bottom edge tiles without corners (3 possible moves from each tile)
-        private const val GROUP4 = GROUP3 + (Game.COLS - 2) * 3
-        // group5 are moves from top edge tiles without corners (3 possible moves from each tile)
-        private const val GROUP5 = GROUP4 + (Game.COLS - 2) * 3
-        // group6 are moves from the bottom-left corner tile (2 possible moves)
-        private const val GROUP6 = GROUP5 + 2
-        // group7 are moves from the bottom-right corner tile (2 possible moves)
-        private const val GROUP7 = GROUP6 + 2
-        // group8 are moves from the top-left corner tile (2 possible moves)
-        private const val GROUP8 = GROUP7 + 2
-        // group9 are moves from the top-right corner tile (2 possible moves)
-        private const val GROUP9 = GROUP8 + 2
+        // move counts for different groups of tiles, used for move encoding/decoding
+        // moves don't encode turn information, therefore they are only encoded from the
+        // perspective of the player whose turn it is
 
-        /** Total number of possible moves in the game, which can be used for indexing in neural network outputs. */
-        const val TOTAL_MOVES = GROUP9
+        // obviously, moves from the top row are not possible (since the game is won)
+
+        // group1 are moves from non-side tiles (3 possible moves from each tile)
+        private const val GROUP1 = (Game.ROWS - 1) * (Game.COLS - 2) * 3
+        // group2 are moves from left side tiles (2 possible moves from each tile)
+        private const val GROUP2 = GROUP1 + (Game.ROWS - 1) * 2
+        // group3 are moves from right side tiles (2 possible moves from each tile)
+        private const val GROUP3 = GROUP2 + (Game.ROWS - 1) * 2
+
+        /** Total number of different possible moves in the game, which can be used for indexing in neural network outputs. */
+        const val TOTAL_MOVES = GROUP3
     }
 
-    val src: Pair<Int, Int>
-    val dst: Pair<Int, Int>
+    internal val src: Pair<Int, Int>
+    internal val dst: Pair<Int, Int>
 
+    /** Constructs a Move from source and destination tile coordinates.
+     * The coordinates are automatically transformed to be from the perspective of the current player. */
     constructor(src: Pair<Int, Int>, dst: Pair<Int, Int>) {
-        this.src = src
-        this.dst = dst
+        if (src.first < dst.first) {
+            this.src = src
+            this.dst = dst
+        } else {
+            this.src = Game.ROWS - 1 - src.first to Game.COLS - 1 - src.second
+            this.dst = Game.ROWS - 1 - dst.first to Game.COLS - 1 - dst.second
+        }
+
+        if (this.src.first + 1 != this.dst.first ||
+            this.src.first < 0 || this.src.first >= Game.ROWS - 1 ||
+            this.src.second < 0 || this.src.second >= Game.COLS ||
+            this.dst.first < 1 || this.dst.first >= Game.ROWS ||
+            this.dst.second < 0 || this.dst.second >= Game.COLS ||
+            this.dst.second - this.src.second !in -1..1
+        ) {
+            throw IllegalArgumentException("move is not valid: $this (moves must be from the perspective of the current player)")
+        }
     }
 
     /**
@@ -41,127 +50,20 @@ class Move {
      * The ID must be in the range [0, TOTAL_MOVES).
      */
     constructor(id: Int) {
-        require(id >= 0) { "id must be non-negative" }
+        require(id >= 0) { "Move ID must be non-negative" }
 
         if (id < GROUP1) {
-            var index = id / 6
-
-            src = (index / (Game.COLS - 2) + 1) to (index % (Game.COLS - 2) + 1)
-            dst = when (id % 6) {
-                0 -> src.first + 1 to src.second - 1
-                1 -> src.first + 1 to src.second
-                2 -> src.first + 1 to src.second + 1
-                3 -> src.first - 1 to src.second - 1
-                4 -> src.first - 1 to src.second
-                5 -> src.first - 1 to src.second + 1
-                else -> throw IllegalStateException("Invalid move type: ${id % 6}")
-            }
+            var index = id / 3
+            src = (index / (Game.COLS - 2)) to (index % (Game.COLS - 2) + 1)
+            dst = (src.first + 1) to (src.second + id % 3 - 1)
         } else if (id < GROUP2) {
             val newId = id - GROUP1
-
-            var row = newId / 4
-            row += 1 // add bottom edge
-            val col = 0
-
-            src = row to col
-            dst = when (newId % 4) {
-                0 -> src.first + 1 to src.second
-                1 -> src.first + 1 to src.second + 1
-                2 -> src.first - 1 to src.second
-                3 -> src.first - 1 to src.second + 1
-                else -> throw IllegalStateException("Invalid move type: ${newId % 4}")
-            }
+            src = newId / 2 to 0
+            dst = (src.first + 1) to (src.second + newId % 2)
         } else if (id < GROUP3) {
             val newId = id - GROUP2
-
-            var row = newId / 4
-            row += 1 // add bottom edge
-            val col = Game.COLS - 1
-
-            src = row to col
-            dst = when (newId % 4) {
-                0 -> src.first + 1 to src.second - 1
-                1 -> src.first + 1 to src.second
-                2 -> src.first - 1 to src.second - 1
-                3 -> src.first - 1 to src.second
-                else -> throw IllegalStateException("Invalid move type: ${newId % 4}")
-            }
-        } else if (id < GROUP4) {
-            val newId = id - GROUP3
-
-            val row = 0
-            var col = newId / 3
-            col += 1 // add left edge
-
-            src = row to col
-            dst = when (newId % 3) {
-                0 -> src.first + 1 to src.second - 1
-                1 -> src.first + 1 to src.second
-                2 -> src.first + 1 to src.second + 1
-                else -> throw IllegalStateException("Invalid move type: ${newId % 3}")
-            }
-        } else if (id < GROUP5) {
-            val newId = id - GROUP4
-
-            val row = Game.ROWS - 1
-            var col = newId / 3
-            col += 1 // add left edge
-
-            src = row to col
-            dst = when (newId % 3) {
-                0 -> src.first - 1 to src.second - 1
-                1 -> src.first - 1 to src.second
-                2 -> src.first - 1 to src.second + 1
-                else -> throw IllegalStateException("Invalid move type: ${newId % 3}")
-            }
-        } else if (id < GROUP6) {
-            val newId = id - GROUP5
-
-            val row = 0
-            val col = 0
-
-            src = row to col
-            dst = when (newId) {
-                0 -> src.first + 1 to src.second
-                1 -> src.first + 1 to src.second + 1
-                else -> throw IllegalStateException("Invalid move type: $newId")
-            }
-        } else if (id < GROUP7) {
-            val newId = id - GROUP6
-
-            val row = 0
-            val col = Game.COLS - 1
-
-            src = row to col
-            dst = when (newId) {
-                0 -> src.first + 1 to src.second - 1
-                1 -> src.first + 1 to src.second
-                else -> throw IllegalStateException("Invalid move type: $newId")
-            }
-        } else if (id < GROUP8) {
-            val newId = id - GROUP7
-
-            val row = Game.ROWS - 1
-            val col = 0
-
-            src = row to col
-            dst = when (newId) {
-                0 -> src.first - 1 to src.second
-                1 -> src.first - 1 to src.second + 1
-                else -> throw IllegalStateException("Invalid move type: $newId")
-            }
-        } else if (id < GROUP9) {
-            val newId = id - GROUP8
-
-            val row = Game.ROWS - 1
-            val col = Game.COLS - 1
-
-            src = row to col
-            dst = when (newId) {
-                0 -> src.first - 1 to src.second - 1
-                1 -> src.first - 1 to src.second
-                else -> throw IllegalStateException("Invalid move type: $newId")
-            }
+            src = newId / 2 to Game.COLS - 1
+            dst = (src.first + 1) to (src.second + newId % 2 - 1)
         } else {
             throw IllegalArgumentException("Invalid move id: $id")
         }
@@ -171,109 +73,27 @@ class Move {
      * Returns a unique integer ID for this move, which can be used for indexing in neural network outputs.
      */
     fun id(): Int {
-        if (src.first !in 0 until Game.ROWS || src.second !in 0 until Game.COLS ||
-            dst.first !in max(0, src.first - 1)..min(Game.ROWS - 1, src.first + 1) ||
-            dst.second !in max(0, src.second - 1)..min(Game.COLS - 1, src.second + 1) ||
-            dst == src
-        ) {
-            throw IllegalStateException("move is not valid: $this")
-        }
+        val direction = dst.second - src.second
 
-        val diff = dst.first - src.first to dst.second - src.second
-
-        return when (src.first) {
+        return when (src.second) {
             // group1
-            in 1 until Game.ROWS - 1 if src.second in 1 until Game.COLS - 1 -> {
-                val baseId = ((src.first - 1) * (Game.COLS - 2) + src.second - 1) * 6
-                baseId + when (diff) {
-                    1 to -1 -> 0
-                    1 to 0 -> 1
-                    1 to 1 -> 2
-                    -1 to -1 -> 3
-                    -1 to 0 -> 4
-                    -1 to 1 -> 5
-                    else -> throw IllegalStateException("Invalid move: $this")
-                }
+            in 1 until Game.COLS - 1 -> {
+                val baseId = (src.first * (Game.COLS - 2) + src.second - 1) * 3
+                val offsetId = direction + 1
+                baseId + offsetId
             }
             // group2
-            in 1 until Game.ROWS - 1 if src.second == 0 -> {
-                val baseId = GROUP1 + (src.first - 1) * 4
-                baseId + when (diff) {
-                    1 to 0 -> 0
-                    1 to 1 -> 1
-                    -1 to 0 -> 2
-                    -1 to 1 -> 3
-                    else -> throw IllegalStateException("Invalid move: $this")
-                }
+            0 -> {
+                val baseId = GROUP1 + src.first * 2
+                baseId + direction
             }
             // group3
-            in 1 until Game.ROWS - 1 if src.second == Game.COLS - 1 -> {
-                val baseId = GROUP2 + (src.first - 1) * 4
-                baseId + when (diff) {
-                    1 to -1 -> 0
-                    1 to 0 -> 1
-                    -1 to -1 -> 2
-                    -1 to 0 -> 3
-                    else -> throw IllegalStateException("Invalid move: $this")
-                }
+            Game.COLS - 1 -> {
+                val baseId = GROUP2 + src.first * 2
+                val offsetId = direction + 1
+                baseId + offsetId
             }
-            // group4
-            0 if src.second in 1 until Game.COLS - 1 -> {
-                val baseId = GROUP3 + (src.second - 1) * 3
-                baseId + when (diff) {
-                    1 to -1 -> 0
-                    1 to 0 -> 1
-                    1 to 1 -> 2
-                    else -> throw IllegalStateException("Invalid move: $this")
-                }
-            }
-            // group5
-            Game.ROWS - 1 if src.second in 1 until Game.COLS - 1 -> {
-                val baseId = GROUP4 + (src.second - 1) * 3
-                baseId + when (diff) {
-                    -1 to -1 -> 0
-                    -1 to 0 -> 1
-                    -1 to 1 -> 2
-                    else -> throw IllegalStateException("Invalid move: $this")
-                }
-            }
-            // group6
-            0 if src.second == 0 -> {
-                val baseId = GROUP5
-                baseId + when (diff) {
-                    1 to 0 -> 0
-                    1 to 1 -> 1
-                    else -> throw IllegalStateException("Invalid move: $this")
-                }
-            }
-            // group7
-            0 if src.second == Game.COLS - 1 -> {
-                val baseId = GROUP6
-                baseId + when (diff) {
-                    1 to -1 -> 0
-                    1 to 0 -> 1
-                    else -> throw IllegalStateException("Invalid move: $this")
-                }
-            }
-            // group8
-            Game.ROWS - 1 if src.second == 0 -> {
-                val baseId = GROUP7
-                baseId + when (diff) {
-                    -1 to 0 -> 0
-                    -1 to 1 -> 1
-                    else -> throw IllegalStateException("Invalid move: $this")
-                }
-            }
-            // group9
-            Game.ROWS - 1 if src.second == Game.COLS - 1 -> {
-                val baseId = GROUP8
-                baseId + when (diff) {
-                    -1 to -1 -> 0
-                    -1 to 0 -> 1
-                    else -> throw IllegalStateException("Invalid move: $this")
-                }
-            }
-
+            // invalid move
             else -> throw IllegalStateException("Invalid move: $this")
         }
     }

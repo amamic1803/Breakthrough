@@ -56,7 +56,9 @@ actual class OnnxPredictor actual constructor(private val modelBytes: ByteArray)
             val results: JsAny = try {
                 // Keep the session locked until JS inference fully completes.
                 withContext(NonCancellable) {
-                    currentSession.run(feeds).await()
+                    val results = currentSession.run(feeds).await()
+                        ?: throw IllegalStateException("ONNX inference returned null results.")
+                    results
                 }
             } catch (t: Throwable) {
                 if (t is CancellationException) throw t

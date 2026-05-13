@@ -30,7 +30,7 @@ class Influence : Heuristic() {
     }
 
     override fun evaluate(gameState: Game, player: Player): Double {
-        return gameState.movesAllBitboard(player)?.countOneBits()?.toDouble() ?: 0.0
+        return gameState.movesAllBitboard(player).countOneBits().toDouble()
     }
 
     override fun copy(): Influence {
