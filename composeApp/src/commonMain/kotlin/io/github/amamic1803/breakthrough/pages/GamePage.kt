@@ -42,7 +42,6 @@ import io.github.amamic1803.breakthrough.components.ReverseButton
 import io.github.amamic1803.breakthrough.core.Game
 import io.github.amamic1803.breakthrough.core.Move
 import io.github.amamic1803.breakthrough.core.Player
-import io.github.amamic1803.breakthrough.core.Status
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.vectorResource
@@ -96,8 +95,6 @@ fun GamePage(
                 turn = "black"
                 aiTurn = agentBlack !is Human
             }
-
-            else -> {}
         }
     }
     val reset = {
@@ -107,13 +104,19 @@ fun GamePage(
         updateBoard()
         updateTurn()
     }
-    val move = { piece: Pair<Int, Int>, dst: Pair<Int, Int> ->
-        val result = game.move(Move(piece, dst))
+    val move = move@{ piece: Pair<Int, Int>, dst: Pair<Int, Int> ->
+        val move: Move
+        try {
+            move = Move(piece, dst)
+        } catch (e: IllegalArgumentException) {
+            return@move false
+        }
+        val result = game.move(move)
         if (result) {
             updateBoard()
             updateTurn()
-            when (game.status()) {
-                Status.WHITE_WINS -> {
+            when (game.winner()) {
+                Player.WHITE -> {
                     gameOver = true
                     whiteWins++
                     if (autoRestart) {
@@ -121,7 +124,7 @@ fun GamePage(
                     }
                 }
 
-                Status.BLACK_WINS -> {
+                Player.BLACK -> {
                     gameOver = true
                     blackWins++
                     if (autoRestart) {
@@ -134,9 +137,7 @@ fun GamePage(
         }
         result
     }
-    val getMoves = { piece: Pair<Int, Int> ->
-        game.moves(piece)?.asSequence()?.map { move -> move.dst }?.toList() ?: emptyList()
-    }
+    val getMoves = { piece: Pair<Int, Int> -> game.moves(piece).asSequence().toList() }
 
     LaunchedEffect(page) {
         if (page == "game") {
@@ -154,8 +155,7 @@ fun GamePage(
         val agent = when (turnAtStart) {
             Player.WHITE -> agentWhite
             Player.BLACK -> agentBlack
-            else -> null
-        } ?: return@LaunchedEffect
+        }
 
         val selectedMove = withContext(Dispatchers.Default) {
             agent.selectMove(game)
@@ -267,9 +267,9 @@ fun GamePage(
                         )
                         Image(
                             imageVector = if (gameOver) {
-                                when (game.status()) {
-                                    Status.WHITE_WINS -> vectorResource(Res.drawable.white_pawn)
-                                    Status.BLACK_WINS -> vectorResource(Res.drawable.black_pawn)
+                                when (game.winner()) {
+                                    Player.WHITE -> vectorResource(Res.drawable.white_pawn)
+                                    Player.BLACK -> vectorResource(Res.drawable.black_pawn)
                                     else -> throw IllegalStateException("Invalid game status")
                                 }
                             } else if (turn == "white") {

@@ -28,7 +28,7 @@ class OwnBackRankCount : Heuristic() {
         return DESCRIPTION
     }
 
-    override fun evaluate(gameState: Game, player: Player): Double {
+    override suspend fun evaluate(gameState: Game, player: Player): Double {
         val count = if (player == gameState.turn) {
             (gameState.currentPiecesBitboard and 0x00000000000000FFuL).countOneBits()
         } else {

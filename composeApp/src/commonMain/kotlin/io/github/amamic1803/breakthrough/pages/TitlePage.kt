@@ -51,6 +51,7 @@ import io.github.amamic1803.breakthrough.agents.heuristics.Material
 import io.github.amamic1803.breakthrough.agents.heuristics.Mobility
 import io.github.amamic1803.breakthrough.agents.heuristics.OwnBackRankCount
 import io.github.amamic1803.breakthrough.agents.heuristics.SidesProximity
+import io.github.amamic1803.breakthrough.agents.heuristics.ValueNetwork
 import io.github.amamic1803.breakthrough.agents.heuristics.VictoryRankProximity
 import io.github.amamic1803.breakthrough.components.ChangeThemeButton
 import org.jetbrains.compose.resources.vectorResource
@@ -67,12 +68,13 @@ val heuristic = Combined(
     Pair(SidesProximity(), 0.234704839054116),
     Pair(VictoryRankProximity(), 0.42976448792861266)
 )
-// TODO: lazy load agents
+
 private val agents = listOf(
     Human(),
     Random(),
     Minimax(5, heuristic = heuristic),
-    PolicyNetwork()
+    PolicyNetwork(),
+    Minimax(3, heuristic = ValueNetwork())
 )
 
 

@@ -27,7 +27,7 @@ class Mobility : Heuristic() {
         return DESCRIPTION
     }
 
-    override fun evaluate(gameState: Game, player: Player): Double {
+    override suspend fun evaluate(gameState: Game, player: Player): Double {
         return gameState.movesAll(player).asSequence().count().toDouble()
     }
 

@@ -34,7 +34,7 @@ class Combined : Heuristic {
         return DESCRIPTION
     }
 
-    override fun evaluate(
+    override suspend fun evaluate(
         gameState: Game,
         player: Player
     ): Double {

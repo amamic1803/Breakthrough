@@ -29,7 +29,7 @@ class VictoryRankProximity : Heuristic() {
         return DESCRIPTION
     }
 
-    override fun evaluate(gameState: Game, player: Player): Double {
+    override suspend fun evaluate(gameState: Game, player: Player): Double {
         return if (player == Player.WHITE) {
             gameState.pieces(player).asSequence().fold(0.0) { acc, piece ->
                 acc + 1.0 / (Game.ROWS - 1 - piece.first)

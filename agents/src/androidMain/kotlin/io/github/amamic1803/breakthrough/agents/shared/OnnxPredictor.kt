@@ -20,12 +20,12 @@ actual class OnnxPredictor {
         inputName: String,
         outputName: String
     ): FloatArray = withContext(Dispatchers.Default) {
-        require(inputData.size == 3 * 8 * 8) {
-            "Expected input size of 192 (3x8x8), got ${inputData.size}"
+        require(inputData.size == 2 * 8 * 8) {
+            "Expected input size of 128 (2x8x8), got ${inputData.size}"
         }
 
         val inputBuffer = FloatBuffer.wrap(inputData)
-        val tensor = OnnxTensor.createTensor(env, inputBuffer, longArrayOf(1L, 3L, 8L, 8L))
+        val tensor = OnnxTensor.createTensor(env, inputBuffer, longArrayOf(1L, 2L, 8L, 8L))
         val inputs = mapOf(inputName to tensor)
         val outputs = session.run(inputs)
 

@@ -30,7 +30,7 @@ class SidesProximity : Heuristic() {
         return DESCRIPTION
     }
 
-    override fun evaluate(gameState: Game, player: Player): Double {
+    override suspend fun evaluate(gameState: Game, player: Player): Double {
         return gameState.pieces(player).asSequence().fold(0.0) { acc, piece ->
             acc + 1.0 / (1.0 + min(piece.second, Game.COLS - 1 - piece.second))
         }

@@ -28,7 +28,7 @@ class Material : Heuristic() {
         return DESCRIPTION
     }
 
-    override fun evaluate(gameState: Game, player: Player): Double {
+    override suspend fun evaluate(gameState: Game, player: Player): Double {
         return if (player == gameState.turn) {
             gameState.currentPiecesBitboard.countOneBits().toDouble()
         } else {

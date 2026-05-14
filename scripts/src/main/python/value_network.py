@@ -45,7 +45,7 @@ class ValueNetwork(nn.Module):
         x = F.relu(self.fc2(x))
         x = self.dropout(x)
 
-        x = F.relu(self.fc3(x))
+        x = self.fc3(x)
 
         x = F.tanh(x)
 
@@ -164,7 +164,7 @@ def train(
     target_net = ValueNetwork()
     target_net.load_state_dict(value_net.state_dict())
 
-    replay_buffer = deque(maxlen=100_000)
+    replay_buffer = deque(maxlen=2000)
 
     loss_function = nn.MSELoss()
 
@@ -232,7 +232,7 @@ def main():
 
     if sys.argv[1] == "train":
         # training
-        train(game, model, episodes=100, checkpoint_frequency=10)
+        train(game, model, episodes=10000, checkpoint_frequency=10)
     elif sys.argv[1] == "export":
         # loading checkpoint
         last_episode = train(game, model, episodes=0)

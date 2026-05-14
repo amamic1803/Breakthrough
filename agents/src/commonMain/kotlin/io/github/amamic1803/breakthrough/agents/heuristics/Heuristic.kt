@@ -43,7 +43,7 @@ abstract class Heuristic {
      * @param player The player for whom the game state is being evaluated (does not have to be the player whose turn it is).
      * @return A score representing the favorability of the game state for the player. Higher scores indicate more favorable states.
      */
-    abstract fun evaluate(gameState: Game, player: Player): Double
+    abstract suspend fun evaluate(gameState: Game, player: Player): Double
 
     /**
      * Creates and returns a copy of this heuristic. This is useful for algorithms that need to modify heuristics without affecting the original instance.

@@ -32,7 +32,7 @@ class CornersProximity : Heuristic() {
         return DESCRIPTION
     }
 
-    override fun evaluate(gameState: Game, player: Player): Double {
+    override suspend fun evaluate(gameState: Game, player: Player): Double {
         return gameState.pieces(player).asSequence().fold(0.0) { acc, piece ->
             val firstRev = Game.ROWS - 1 - piece.first
             val secondRev = Game.COLS - 1 - piece.second

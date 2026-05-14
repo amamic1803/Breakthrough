@@ -9,7 +9,7 @@ class Game {
         const val COLS: Int = 8
 
         /** Reverse the bits of a [ULong] value. */
-        private fun reverseBits(x: ULong): ULong {
+        fun reverseBits(x: ULong): ULong {
             var n = x
             n = (n and 0x5555555555555555uL) shl 1 or (n shr 1 and 0x5555555555555555uL)
             n = (n and 0x3333333333333333uL) shl 2 or (n shr 2 and 0x3333333333333333uL)
@@ -183,8 +183,8 @@ class Game {
                 black = opponentPiecesBitboard
             }
             Player.BLACK -> {
-                white = opponentPiecesBitboard
-                black = currentPiecesBitboard
+                white = reverseBits(opponentPiecesBitboard)
+                black = reverseBits(currentPiecesBitboard)
             }
         }
         for (row in 0 until ROWS) {
@@ -256,12 +256,14 @@ class Game {
 
             override fun next(): Pair<Int, Int> {
                 while (true) {
-                    if (moveBits and 0x1uL == 0uL) {
-                        dstIndex++
-                        moveBits = moveBits shr 1
-                    } else {
-                        moveBits = moveBits shr 1
-                        return dstIndex / COLS to dstIndex % COLS
+                    var ret: Pair<Int, Int>? = null
+                    if (moveBits and 0x1uL != 0uL) {
+                        ret = dstIndex / COLS to dstIndex % COLS
+                    }
+                    dstIndex++
+                    moveBits = moveBits shr 1
+                    if (ret != null) {
+                        return ret
                     }
                 }
             }
@@ -409,9 +411,9 @@ class Game {
 
             override fun next(): Move {
                 val it = currentMoves ?: throw NoSuchElementException()
-                val ret = it.next()
+                val ret = Move(currentPosition, it.next())
                 advance()
-                return Move(currentPosition, ret)
+                return ret
             }
         }
     }

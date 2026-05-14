@@ -43,7 +43,7 @@ actual class OnnxPredictor actual constructor(private val modelBytes: ByteArray)
             val currentSession = session
                 ?: throw IllegalStateException("ONNX session was not initialized.")
 
-            require(inputData.size == 192) { "Input must be exactly 192 floats for shape (1,3,8,8)" }
+            require(inputData.size == 128) { "Input must be exactly 128 floats for shape (1,2,8,8)" }
 
             val inputTensor = Tensor(
                 "float32",
@@ -82,7 +82,7 @@ actual class OnnxPredictor actual constructor(private val modelBytes: ByteArray)
 
 // helper functions
 private fun createOptions(): JsAny = js("({ executionProviders: ['wasm', 'webgpu'] })")
-private fun getTensorInputDimensions(): JsAny = js("[1, 3, 8, 8]")
+private fun getTensorInputDimensions(): JsAny = js("[1, 2, 8, 8]")
 private fun createFeeds(inputName: String, inputTensor: Tensor): JsAny = js("({ [inputName]: inputTensor })")
 private fun getOutputData(results: JsAny, outputName: String): JsAny = js("results?.[outputName]?.data ?? null")
 

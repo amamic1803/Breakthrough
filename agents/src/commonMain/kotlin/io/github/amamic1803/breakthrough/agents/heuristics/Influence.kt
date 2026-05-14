@@ -29,7 +29,7 @@ class Influence : Heuristic() {
         return DESCRIPTION
     }
 
-    override fun evaluate(gameState: Game, player: Player): Double {
+    override suspend fun evaluate(gameState: Game, player: Player): Double {
         return gameState.movesAllBitboard(player).countOneBits().toDouble()
     }
 

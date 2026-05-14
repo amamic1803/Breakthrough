@@ -1,6 +1,7 @@
 package io.github.amamic1803.breakthrough.agents.heuristics
 
 import io.github.amamic1803.breakthrough.core.Game
+import io.github.amamic1803.breakthrough.core.Game.Companion.reverseBits
 import io.github.amamic1803.breakthrough.core.Player
 
 
@@ -37,24 +38,34 @@ class LineCompletion : Heuristic() {
         return DESCRIPTION
     }
 
-    override fun evaluate(gameState: Game, player: Player): Double {
-        val piecesBitboard = when (player) {
-            Player.WHITE -> gameState.whitePiecesBitboard
-            Player.BLACK -> gameState.blackPiecesBitboard
-            Player.NONE -> throw IllegalArgumentException("Player.NONE is not a valid player for evaluation.")
+    override suspend fun evaluate(gameState: Game, player: Player): Double {
+        val piecesBitboard: ULong = when (gameState.turn) {
+            Player.WHITE -> {
+                when (player) {
+                    Player.WHITE -> gameState.currentPiecesBitboard
+                    Player.BLACK -> gameState.opponentPiecesBitboard
+                }
+            }
+
+            Player.BLACK -> {
+                when (player) {
+                    Player.WHITE -> reverseBits(gameState.opponentPiecesBitboard)
+                    Player.BLACK -> reverseBits(gameState.currentPiecesBitboard)
+                }
+            }
         }
         var score = 0.0
 
         var mask = VERTICAL_MASK
-        for (i in 0 until Game.COLS * (Game.ROWS - 2)) {
+        repeat(Game.COLS * (Game.ROWS - 2)) {
             val count = (piecesBitboard and mask).countOneBits()
             score += count * (count + 1)
             mask = mask shl 1
         }
 
         mask = HORIZONTAL_MASK
-        for (i in 0 until Game.ROWS) {
-            for (j in 0 until (Game.COLS - 2)) {
+        repeat(Game.ROWS) {
+            repeat(Game.COLS - 2) {
                 val count = (piecesBitboard and mask).countOneBits()
                 score += count * (count + 1)
                 mask = mask shl 1
@@ -63,8 +74,8 @@ class LineCompletion : Heuristic() {
         }
 
         mask = DIAGONAL_RIGHT_MASK
-        for (i in 0 until (Game.ROWS - 2)) {
-            for (j in 0 until (Game.COLS - 2)) {
+        repeat(Game.ROWS - 2) {
+            repeat(Game.COLS - 2) {
                 val count = (piecesBitboard and mask).countOneBits()
                 score += count * (count + 1)
                 mask = mask shl 1
@@ -73,8 +84,8 @@ class LineCompletion : Heuristic() {
         }
 
         mask = DIAGONAL_LEFT_MASK
-        for (i in 0 until (Game.ROWS - 2)) {
-            for (j in 0 until (Game.COLS - 2)) {
+        repeat(Game.ROWS - 2) {
+            repeat(Game.COLS - 2) {
                 val count = (piecesBitboard and mask).countOneBits()
                 score += count * (count + 1)
                 mask = mask shl 1

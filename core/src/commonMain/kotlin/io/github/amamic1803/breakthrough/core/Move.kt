@@ -20,8 +20,8 @@ class Move {
         const val TOTAL_MOVES = GROUP3
     }
 
-    internal val src: Pair<Int, Int>
-    internal val dst: Pair<Int, Int>
+    val src: Pair<Int, Int>
+    val dst: Pair<Int, Int>
 
     /** Constructs a Move from source and destination tile coordinates.
      * The coordinates are automatically transformed to be from the perspective of the current player. */

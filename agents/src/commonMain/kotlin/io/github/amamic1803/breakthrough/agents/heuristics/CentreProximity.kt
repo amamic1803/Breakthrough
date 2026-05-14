@@ -33,7 +33,7 @@ class CentreProximity : Heuristic() {
         return DESCRIPTION
     }
 
-    override fun evaluate(gameState: Game, player: Player): Double {
+    override suspend fun evaluate(gameState: Game, player: Player): Double {
         return gameState.pieces(player).asSequence().fold(0.0) { acc, piece ->
             acc + 1.0 / (1.0 + abs(piece.first - (Game.ROWS - 1.0) / 2.0) + abs(piece.second - (Game.COLS - 1.0) / 2.0))
         }
