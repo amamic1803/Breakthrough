@@ -39,6 +39,7 @@ import breakthrough.composeapp.generated.resources.black_pawn
 import breakthrough.composeapp.generated.resources.white_pawn
 import io.github.amamic1803.breakthrough.agents.Agent
 import io.github.amamic1803.breakthrough.agents.Human
+import io.github.amamic1803.breakthrough.agents.MCTS
 import io.github.amamic1803.breakthrough.agents.Minimax
 import io.github.amamic1803.breakthrough.agents.PolicyNetwork
 import io.github.amamic1803.breakthrough.agents.Random
@@ -74,7 +75,8 @@ private val agents = listOf(
     Random(),
     Minimax(5, heuristic = heuristic),
     PolicyNetwork(),
-    Minimax(3, heuristic = ValueNetwork())
+    Minimax(3, heuristic = ValueNetwork()),
+    MCTS(10000),
 )
 
 
