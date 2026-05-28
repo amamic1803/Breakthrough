@@ -38,6 +38,7 @@ class PolicyValueNetwork(nn.Module):
         # value head: outputs single scalar value in [-1, 1]
         self.value_head = nn.Linear(board_size * board_size // 8, 1)
 
+        # dropout while training to prevent overfitting; disabled during evaluation
         self.dropout = nn.Dropout(0.15)
 
     def forward(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
@@ -54,22 +55,24 @@ class PolicyValueNetwork(nn.Module):
         x = F.relu(self.fc_shared2(x))
         x = self.dropout(x)
 
-        policy_logits = self.policy_head(x)  # raw logits; apply softmax outside if needed
+        # raw logits (not probabilities -> need softmax)
+        policy_logits = self.policy_head(x)
+
         value = self.value_head(x)
         value = torch.tanh(value)
 
         return policy_logits, value
 
 
-@torch.no_grad()
 class MCTSNode:
+    @torch.no_grad()
     def __init__(self, model: PolicyValueNetwork, state: Game, prior = 1.0, total_value = 0.0, visits = 0):
         self.total_value = total_value
         self.visits = visits
         self.state = state
-        self.children = None
         self.prior = prior
         self.model = model
+        self.children = None
         self.moves = None
 
     def mean_value(self):
@@ -77,7 +80,6 @@ class MCTSNode:
 
     def expand(self) -> float:
         self.moves = list(self.state.legal_moves())
-        self.children = []
 
         policy_logits, value = self.model.forward(self.state.state)
 
@@ -86,6 +88,7 @@ class MCTSNode:
             policy_logits_masked[0, move] = policy_logits[0, move]
         move_probabilities = torch.softmax(policy_logits_masked, dim=1)
 
+        self.children = []
         for move in self.moves:
             new_state = self.state.clone()
             new_state.move(move)
@@ -98,11 +101,11 @@ class MCTSNode:
 
 
 @torch.no_grad()
-def choose_move(game: Game, model: PolicyValueNetwork, iterations = 1000, c = math.sqrt(2)):
+def choose_move(game: Game, model: PolicyValueNetwork, iterations = 500, c = math.sqrt(2)):
     root = MCTSNode(model, game)
     root.expand()
+
     path = []
-    temp_list = []
     for i in range(iterations):
         path.clear()
         path.append(root)
@@ -110,8 +113,12 @@ def choose_move(game: Game, model: PolicyValueNetwork, iterations = 1000, c = ma
         # find leaf
         last_node = path[-1]
         while not last_node.is_leaf():
-            max_puct = max(last_node.children, key=lambda child: float("inf") if child.visits == 0 else child.mean_value() + c * child.prior * math.sqrt(last_node.visits) / (child.visits + 1))
-            best_child =
+            children_visit_sum_sqrt = math.sqrt(sum(map(lambda x: x.visits, last_node.children)))
+            children_puct = [float("inf") if child.visits == 0 else child.mean_value() + c * child.prior * children_visit_sum_sqrt / (child.visits + 1) for child in last_node.children]
+            max_puct = max(children_puct)
+            max_children = [i for i in range(len(children_puct)) if children_puct[i] == max_puct]
+            best_child = last_node.children[random.choice(max_children)]
+
             path.append(best_child)
             last_node = best_child
 
@@ -119,10 +126,9 @@ def choose_move(game: Game, model: PolicyValueNetwork, iterations = 1000, c = ma
         winner = last_node.state.winner
         if winner is not None:
             # terminal
-            if last_node.state.turn == winner:
-                value = -1
-            else:
-                value = 1
+
+            # the player who just moved is the winner, so the value for the current player is -1
+            value = -1
         else:
             # non-terminal
 
@@ -135,9 +141,6 @@ def choose_move(game: Game, model: PolicyValueNetwork, iterations = 1000, c = ma
             path[j].total_value += value
             value = -value
 
-    max_index = max(enumerate(root.children), key=lambda x: x[1].visits)[0]
-    best_move = root.moves[max_index]
-
     mcts_probs = np.zeros(Game.TOTAL_MOVES, dtype=np.float32)
     total_visits = 0
     for j, move in enumerate(root.moves):
@@ -145,29 +148,30 @@ def choose_move(game: Game, model: PolicyValueNetwork, iterations = 1000, c = ma
         mcts_probs[move] = visits
         total_visits += visits
     mcts_probs = mcts_probs / total_visits
-    mcts_probs = torch.tensor(mcts_probs).unsqueeze(0)
+    mcts_probs = torch.tensor(mcts_probs)
 
-    return best_move, mcts_probs
+    # returns mcts move probabilities (not raw logits!)
+    return mcts_probs
 
 
 @torch.no_grad()
 def play_game(game: Game, model: PolicyValueNetwork) -> list[tuple[torch.Tensor, torch.Tensor, torch.Tensor]]:
     game.reset()
-    trajectory = []  # (state, mcts_policy, outcome)
+    trajectory = []  # (state, mcts_probs, outcome)
 
     while game.winner is None:
         current_state = game.state
-        chosen_move, mcts_policy = choose_move(game, model)
+        mcts_probs = choose_move(game, model)
+        chosen_move = int(torch.multinomial(mcts_probs, 1).item())
         game.move(chosen_move)
-        trajectory.append((current_state, mcts_policy, 0))
+        trajectory.append((current_state, mcts_probs, None))
 
     if game.winner == Player.WHITE:
         value = 1
     else:
         value = -1
-
     for i in range(len(trajectory)):
-        trajectory[i] = (trajectory[i][0], trajectory[i][1], torch.tensor(value).unsqueeze(0))
+        trajectory[i] = (trajectory[i][0], trajectory[i][1], torch.tensor(value))
         value = -value
 
     return trajectory
@@ -175,12 +179,12 @@ def play_game(game: Game, model: PolicyValueNetwork) -> list[tuple[torch.Tensor,
 
 def train(
     game: Game,
-    value_net: PolicyValueNetwork,
-    episodes: int = 10_000,
-    games_per_episode: int = 5,
-    subepochs_per_episode: int = 200,
-    learning_rate: float = 0.001,
-    checkpoint_frequency: int = 50,
+    model: PolicyValueNetwork,
+    episodes: int = 65_536,
+    games_per_episode: int = 4,
+    subepochs_per_episode: int = 128,
+    learning_rate: float = 0.01,
+    checkpoint_frequency: int = 8,
     batch_size: int = 256,
 ) -> int:
     if learning_rate <= 0 or checkpoint_frequency <= 0 or games_per_episode <= 0 or subepochs_per_episode <= 0 or batch_size <= 0:
@@ -188,29 +192,22 @@ def train(
     if episodes < 0:
         raise ValueError("episodes must be positive or equal to 0")
 
-    optimizer = optim.Adam(value_net.parameters(), lr=learning_rate)
+    optimizer = optim.Adam(model.parameters(), lr=learning_rate, weight_decay=0.0001)
 
-    start_episode = load_latest_checkpoint(value_net, optimizer, EXPORT_PREFIX)
+    start_episode = load_latest_checkpoint(model, optimizer, EXPORT_PREFIX)
     end_episode = start_episode + episodes - 1  # inclusive
     if episodes == 0:
         return end_episode
 
-    # moves are evaluated against older copy of value network (for better training stability)
-    target_net = ValueNetwork()
-    target_net.load_state_dict(value_net.state_dict())
-
-    replay_buffer = deque(maxlen=2000)
-
-    loss_function = nn.MSELoss()
-
     print(f"Training started (episodes {start_episode}-{end_episode}):")
 
+    replay_buffer = deque(maxlen=2048)  # (state, mcts_probs, outcome)
     for episode in range(start_episode, end_episode + 1):
         print(f"    episode {episode:7d}", end="")
 
         # self play
         for i in range(games_per_episode):
-            data = play_game_td0(game, value_net, target_net)
+            data = play_game(game, model)
             replay_buffer.extend(data)
 
         print(f" | replay buffer: {len(replay_buffer):5d}", end="")
@@ -219,19 +216,36 @@ def train(
         if len(replay_buffer) < batch_size:
             print(" | not enough data for training, skipping")
             continue
+
         total_loss = 0
         for subepoch in range(subepochs_per_episode):
             batch = random.sample(replay_buffer, batch_size)
-            states, targets = zip(*batch)
-            states = torch.cat(states)
-            targets = torch.cat(targets)
 
+            # each batch element is (state, mcts_probs, outcome)
+            states, mcts_probs, outcomes = zip(*batch)
+
+            # (1, C, W, H) -> (batch_size, C, W, H)
+            states = torch.cat(states)
+
+            # (TOTAL_MOVES) -> (batch_size, TOTAL_MOVES)
+            mcts_probs = torch.stack(mcts_probs)
+
+            # (1) -> (batch_size, 1)
+            outcomes = torch.stack(outcomes).unsqueeze(1).float()
+
+            # zeroing gradients before backward pass
             optimizer.zero_grad()
 
-            outputs = value_net(states)
-            loss = loss_function(outputs, targets)
-            loss.backward()
+            # forward pass
+            policy_logits, values = model(states)
 
+            # loss calculation
+            value_loss = F.mse_loss(values, outcomes)
+            policy_loss = F.cross_entropy(policy_logits, mcts_probs)
+            loss = value_loss + policy_loss
+
+            # training step
+            loss.backward()
             optimizer.step()
 
             total_loss += loss.item()
@@ -242,17 +256,13 @@ def train(
 
         # save checkpoint maybe
         if (episode - start_episode + 1) % checkpoint_frequency == 0:
-            save_checkpoint(value_net, optimizer, episode, EXPORT_PREFIX)
+            save_checkpoint(model, optimizer, episode, EXPORT_PREFIX)
             print("    checkpoint saved")
-
-        # update target_net every 4 episodes
-        if (episode - start_episode) % 4 == 3:
-            target_net.load_state_dict(value_net.state_dict())
 
     # always save progress at end if not already saved
     latest_checkpoint = find_latest_checkpoint(EXPORT_PREFIX)
     if latest_checkpoint is None or latest_checkpoint < end_episode:
-        save_checkpoint(value_net, optimizer, end_episode, EXPORT_PREFIX)
+        save_checkpoint(model, optimizer, end_episode, EXPORT_PREFIX)
         print("    checkpoint saved")
 
     print("Training finished!")
@@ -263,11 +273,11 @@ def train(
 def main():
     # setup
     game = Game()
-    model = ValueNetwork()
+    model = PolicyValueNetwork()
 
     if sys.argv[1] == "train":
         # training
-        train(game, model, episodes=10000, checkpoint_frequency=10)
+        train(game, model, learning_rate=0.01)
     elif sys.argv[1] == "export":
         # loading checkpoint
         last_episode = train(game, model, episodes=0)
@@ -279,7 +289,7 @@ def main():
             example_inputs,
             dynamo=True,
             input_names=["board"],
-            output_names=["value"],
+            output_names=["policy_value"],
         )
         if onnx_program is not None:
             EXPORT_DIR.mkdir(parents=True, exist_ok=True)
