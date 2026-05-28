@@ -105,12 +105,22 @@ tasks {
         dependsOn(pipInstall)
     }
 
-        register<VenvTask>("alphaZeroTrain") {
+    register<VenvTask>("alphaZeroTrain") {
         group = "application"
         description = "Runs alpha_zero.py train"
 
         workingDir = projectDir.resolve("src/main/python")
         args = listOf("-u", "alpha_zero.py", "train")
+        dependsOn(pipInstall)
+    }
+
+    register<VenvTask>("alphaZeroExport") {
+        group = "application"
+        description = "Runs alpha_zero.py export"
+
+        workingDir = projectDir.resolve("src/main/python")
+        args = listOf("-u", "alpha_zero.py", "export")
+        environment = mapOf("PYTHONIOENCODING" to "utf-8")
         dependsOn(pipInstall)
     }
 }
