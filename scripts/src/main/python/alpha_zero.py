@@ -101,9 +101,16 @@ class MCTSNode:
 
 
 @torch.no_grad()
-def choose_move(game: Game, model: PolicyValueNetwork, iterations = 500, c = math.sqrt(2)):
+def choose_move(game: Game, model: PolicyValueNetwork, iterations = 800, c = math.sqrt(2)):
     root = MCTSNode(model, game)
     root.expand()
+
+    # add dirichlet noise to root children priors (for exploration)
+    dirichlet_alpha = 0.3   # ~ 10 / (average available moves per turn)
+    noise_weight = 0.25
+    noise = np.random.dirichlet([dirichlet_alpha] * len(root.children))
+    for i, child in enumerate(root.children):
+        child.prior = (1.0 - noise_weight) * child.prior + noise_weight * noise[i]
 
     path = []
     for i in range(iterations):
@@ -114,7 +121,7 @@ def choose_move(game: Game, model: PolicyValueNetwork, iterations = 500, c = mat
         last_node = path[-1]
         while not last_node.is_leaf():
             children_visit_sum_sqrt = math.sqrt(sum(map(lambda x: x.visits, last_node.children)))
-            children_puct = [float("inf") if child.visits == 0 else child.mean_value() + c * child.prior * children_visit_sum_sqrt / (child.visits + 1) for child in last_node.children]
+            children_puct = [float("inf") if child.visits == 0 else -child.mean_value() + c * child.prior * children_visit_sum_sqrt / (child.visits + 1) for child in last_node.children]
             max_puct = max(children_puct)
             max_children = [i for i in range(len(children_puct)) if children_puct[i] == max_puct]
             best_child = last_node.children[random.choice(max_children)]
@@ -206,6 +213,7 @@ def train(
         print(f"    episode {episode:7d}", end="")
 
         # self play
+        model.eval()
         for i in range(games_per_episode):
             data = play_game(game, model)
             replay_buffer.extend(data)
@@ -213,6 +221,7 @@ def train(
         print(f" | replay buffer: {len(replay_buffer):5d}", end="")
 
         # training
+        model.train()
         if len(replay_buffer) < batch_size:
             print(" | not enough data for training, skipping")
             continue
@@ -289,7 +298,7 @@ def main():
             example_inputs,
             dynamo=True,
             input_names=["board"],
-            output_names=["policy_value"],
+            output_names=["policy", "value"],
         )
         if onnx_program is not None:
             EXPORT_DIR.mkdir(parents=True, exist_ok=True)

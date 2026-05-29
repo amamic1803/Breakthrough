@@ -14,9 +14,7 @@ class PolicyNetwork : Agent {
     }
 
     override suspend fun selectMove(gameState: Game): Move {
-        loadModel()
-        val inputData = gameState.state()
-        val outputData = predictor!!.predict(inputData, inputName = "board", outputName = "policy")
+        val outputData = predict(gameState)
 
         // mask + argmax
 
@@ -45,6 +43,21 @@ class PolicyNetwork : Agent {
                 modelBytes = bytes
             )
         }
+    }
+
+    private suspend fun predict(gameState: Game): FloatArray {
+        loadModel()
+        val inputData = listOf(gameState.state())
+        val inputShapes = listOf(longArrayOf(1, 2, 8, 8))
+        val inputNames = listOf("board")
+        val outputNames = listOf("policy")
+        val outputData = predictor!!.predict(
+            inputData = inputData,
+            inputShapes = inputShapes,
+            inputNames = inputNames,
+            outputNames = outputNames
+        )
+        return outputData[0]
     }
 
     override fun equals(other: Any?): Boolean {

@@ -16,25 +16,38 @@ actual class OnnxPredictor {
     }
 
     actual suspend fun predict(
-        inputData: FloatArray,
-        inputName: String,
-        outputName: String
-    ): FloatArray = withContext(Dispatchers.Default) {
-        require(inputData.size == 2 * 8 * 8) {
-            "Expected input size of 128 (2x8x8), got ${inputData.size}"
+        inputData: List<FloatArray>,
+        inputShapes: List<LongArray>,
+        inputNames: List<String>,
+        outputNames: List<String>
+    ): List<FloatArray> = withContext(Dispatchers.Default) {
+        val inputs: MutableMap<String, OnnxTensor> = mutableMapOf()
+        for (i in inputData.indices) {
+            val data = inputData[i]
+            val shape = inputShapes[i]
+            val name = inputNames[i]
+
+            require(data.size.toLong() == shape.reduce { acc, dim -> acc * dim }) {
+                "Expected input size of ${shape.reduce { acc, dim -> acc * dim }} for shape ${
+                    shape.joinToString(
+                        "x"
+                    )
+                }, got ${data.size}"
+            }
+
+            val inputBuffer = FloatBuffer.wrap(data)
+            inputs[name] = OnnxTensor.createTensor(env, inputBuffer, shape)
         }
 
-        val inputBuffer = FloatBuffer.wrap(inputData)
-        val tensor = OnnxTensor.createTensor(env, inputBuffer, longArrayOf(1L, 2L, 8L, 8L))
-        val inputs = mapOf(inputName to tensor)
         val outputs = session.run(inputs)
+        outputs.use { outs ->
+            val resultTensors = outs.map { (it as Map.Entry<*, *>).value as OnnxTensor }
+            val results = resultTensors.map { it.floatBuffer.array().copyOf() }
 
-        val resultTensor = outputs[0] as OnnxTensor
-        val result = resultTensor.floatBuffer.array().copyOf()
+            inputs.values.forEach { it.close() }
 
-        tensor.close()
-        resultTensor.close()
-        result
+            results
+        }
     }
 
     actual fun close() {

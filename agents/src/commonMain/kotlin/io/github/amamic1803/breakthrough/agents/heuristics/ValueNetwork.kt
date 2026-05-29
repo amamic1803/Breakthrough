@@ -25,6 +25,21 @@ class ValueNetwork : Heuristic() {
         }
     }
 
+    private suspend fun predict(gameState: Game): Float {
+        loadModel()
+        val inputData = listOf(gameState.state())
+        val inputShapes = listOf(longArrayOf(1, 2, 8, 8))
+        val inputNames = listOf("board")
+        val outputNames = listOf("value")
+        val outputData = predictor!!.predict(
+            inputData = inputData,
+            inputShapes = inputShapes,
+            inputNames = inputNames,
+            outputNames = outputNames
+        )
+        return outputData[0][0]
+    }
+
     override fun minimum(): Double {
         return MINIMUM
     }
@@ -45,11 +60,7 @@ class ValueNetwork : Heuristic() {
         gameState: Game,
         player: Player
     ): Double {
-        loadModel()
-
-        val inputData = gameState.state()
-        val outputData = predictor!!.predict(inputData, inputName = "board", outputName = "value")
-        val value = outputData[0].toDouble()
+        val value = predict(gameState).toDouble()
 
         return if (player == gameState.turn) {
             value

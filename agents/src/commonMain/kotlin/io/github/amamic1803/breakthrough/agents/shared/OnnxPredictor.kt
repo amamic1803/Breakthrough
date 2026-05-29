@@ -4,10 +4,11 @@ expect class OnnxPredictor {
     constructor(modelBytes: ByteArray)
 
     suspend fun predict(
-        inputData: FloatArray,
-        inputName: String = "input",
-        outputName: String = "output"
-    ): FloatArray
+        inputData: List<FloatArray>,
+        inputShapes: List<LongArray>,
+        inputNames: List<String>,
+        outputNames: List<String>
+    ): List<FloatArray>
 
     fun close()
 }
