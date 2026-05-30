@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContentPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,6 +32,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import breakthrough.composeapp.generated.resources.Res
 import breakthrough.composeapp.generated.resources.black_pawn
+import breakthrough.composeapp.generated.resources.robot
 import breakthrough.composeapp.generated.resources.white_pawn
 import io.github.amamic1803.breakthrough.agents.Agent
 import io.github.amamic1803.breakthrough.agents.Human
@@ -189,6 +191,32 @@ fun GamePage(
     }
     var scoreParentWidth by remember { mutableStateOf(0.dp) }
 
+    val whiteRobot = remember(agentWhite) { agentWhite != Human() }
+    val blackRobot = remember(agentBlack) { agentBlack != Human() }
+    val robotWidth = (if (whiteRobot) 25.dp else 0.dp) + (if (blackRobot) 25.dp else 0.dp)
+    val statusWidth = 60.dp + 60.dp + robotWidth + 10.dp + 10.dp + scoreWidth
+
+    val turnText = if (gameOver) {
+        "Winner"
+    } else {
+        "Turn"
+    }
+    val turnTextWidth = remember(textMeasurer, density, turnText, titleMedium) {
+        with(density) {
+            textMeasurer.measure(
+                text = turnText,
+                style = TextStyle(
+                    fontFamily = titleMedium.fontFamily,
+                    fontSize = titleMedium.fontSize,
+                    fontWeight = titleMedium.fontWeight,
+                    lineHeight = titleMedium.lineHeight,
+                    letterSpacing = titleMedium.letterSpacing
+                )
+            ).size.width.toDp()
+        }
+    }
+    val turnWidth = 10.dp + 10.dp + 60.dp + turnTextWidth
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -243,7 +271,12 @@ fun GamePage(
                         Alignment.CenterHorizontally
                     ),
                     verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
-                    maxItemsInEachRow = 2
+                    maxItemsInEachRow = if (turnWidth + statusWidth > scoreParentWidth) {
+                        1
+                    } else {
+                        2
+                    },
+                    itemVerticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(
                         modifier = Modifier.background(
@@ -253,11 +286,7 @@ fun GamePage(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = if (gameOver) {
-                                "Winner"
-                            } else {
-                                "Turn"
-                            },
+                            text = turnText,
                             fontSize = MaterialTheme.typography.titleMedium.fontSize,
                             fontWeight = MaterialTheme.typography.titleMedium.fontWeight,
                             lineHeight = MaterialTheme.typography.titleMedium.lineHeight,
@@ -293,12 +322,20 @@ fun GamePage(
                             Alignment.CenterVertically
                         ),
                         itemVerticalAlignment = Alignment.CenterVertically,
-                        maxItemsInEachRow = if (60.dp + 60.dp + 10.dp + 10.dp + scoreWidth > scoreParentWidth) {
+                        maxItemsInEachRow = if (statusWidth > scoreParentWidth) {
                             1
                         } else {
-                            3
+                            3 + (if (whiteRobot) 1 else 0) + (if (blackRobot) 1 else 0)
                         }
                     ) {
+                        if (whiteRobot) {
+                            Icon(
+                                imageVector = vectorResource(Res.drawable.robot),
+                                modifier = Modifier.width(25.dp),
+                                contentDescription = "Robot Icon",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                         Image(
                             imageVector = vectorResource(Res.drawable.white_pawn),
                             contentDescription = "Title Logo",
@@ -318,6 +355,14 @@ fun GamePage(
                             contentDescription = "Title Logo",
                             modifier = Modifier.width(60.dp).aspectRatio(1f)
                         )
+                        if (blackRobot) {
+                            Icon(
+                                imageVector = vectorResource(Res.drawable.robot),
+                                modifier = Modifier.width(25.dp),
+                                contentDescription = "Robot Icon",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
 
