@@ -10,7 +10,7 @@ class PolicyNetwork : Agent {
     private var predictor: OnnxPredictor? = null
 
     override fun identifier(): String {
-        return "PolicyNetwork"
+        return "PolicyNet"
     }
 
     override suspend fun selectMove(gameState: Game): Move {

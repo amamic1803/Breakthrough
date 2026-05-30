@@ -5,13 +5,14 @@ import io.github.amamic1803.breakthrough.agents.shared.ResourceLoader
 import io.github.amamic1803.breakthrough.core.Game
 import io.github.amamic1803.breakthrough.core.Move
 import kotlin.math.exp
+import kotlin.math.round
 import kotlin.math.sqrt
 
-class AlphaZero(val iterations: Int = 500, val c: Double = sqrt(2.0)) : Agent {
+class AlphaZero(val iterations: Int = 800, val c: Double = sqrt(2.0)) : Agent {
     private var predictor: OnnxPredictor? = null
 
     override fun identifier(): String {
-        return "AlphaZero($iterations, $c)"
+        return "AlphaZero(iters=$iterations, c=${round(c * 100.0) / 100.0})"
     }
 
     override suspend fun selectMove(gameState: Game): Move {

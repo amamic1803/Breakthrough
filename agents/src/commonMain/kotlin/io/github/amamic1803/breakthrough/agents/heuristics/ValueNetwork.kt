@@ -9,7 +9,7 @@ class ValueNetwork : Heuristic() {
     companion object {
         private const val MINIMUM: Double = -1.0
         private const val MAXIMUM: Double = 1.0
-        private const val IDENTIFIER: String = "ValueNetwork"
+        private const val IDENTIFIER: String = "ValueNet"
         private const val DESCRIPTION: String =
             "A value network that estimates the probability of winning for the specified player from the given game state."
     }

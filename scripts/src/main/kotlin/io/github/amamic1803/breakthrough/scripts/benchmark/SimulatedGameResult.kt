@@ -9,11 +9,15 @@ internal class SimulatedGameResult {
     val movesBlack: Int
     val agentWhite: Agent
     val agentBlack: Agent
+    val timeWhite: Long
+    val timeBlack: Long
 
     constructor(
         winner: Player,
         movesWhite: Int,
         movesBlack: Int,
+        timeWhite: Long,
+        timeBlack: Long,
         agentWhite: Agent,
         agentBlack: Agent
     ) {
@@ -22,5 +26,7 @@ internal class SimulatedGameResult {
         this.movesBlack = movesBlack
         this.agentWhite = agentWhite
         this.agentBlack = agentBlack
+        this.timeWhite = timeWhite
+        this.timeBlack = timeBlack
     }
 }

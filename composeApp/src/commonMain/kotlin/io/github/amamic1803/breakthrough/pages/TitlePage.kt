@@ -22,6 +22,7 @@ import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -133,6 +134,28 @@ fun TitlePage(
             ) {
                 Text("Start Game")
             }
+            if (autoRestartEnabled) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(bottom = 16.dp)
+                ) {
+                    Checkbox(
+                        checked = autoRestart,
+                        onCheckedChange = { setAutoRestart(!autoRestart) },
+                        modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
+                    )
+                    Text(
+                        text = "Auto restart",
+                        fontFamily = MaterialTheme.typography.titleSmall.fontFamily,
+                        fontSize = MaterialTheme.typography.titleSmall.fontSize,
+                        fontWeight = MaterialTheme.typography.titleSmall.fontWeight,
+                        lineHeight = MaterialTheme.typography.titleSmall.lineHeight,
+                        letterSpacing = MaterialTheme.typography.titleSmall.letterSpacing,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(0.dp, 5.dp, 0.dp, 5.dp)
+                    )
+                }
+            }
             FlowRow(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
@@ -163,28 +186,6 @@ fun TitlePage(
                     onAgentSelected = { agent -> setAgentBlack(agent) }
                 )
             }
-            if (autoRestartEnabled) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(bottom = 16.dp)
-                ) {
-                    Checkbox(
-                        checked = autoRestart,
-                        onCheckedChange = { setAutoRestart(!autoRestart) },
-                        modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
-                    )
-                    Text(
-                        text = "Auto restart",
-                        fontFamily = MaterialTheme.typography.titleSmall.fontFamily,
-                        fontSize = MaterialTheme.typography.titleSmall.fontSize,
-                        fontWeight = MaterialTheme.typography.titleSmall.fontWeight,
-                        lineHeight = MaterialTheme.typography.titleSmall.lineHeight,
-                        letterSpacing = MaterialTheme.typography.titleSmall.letterSpacing,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(0.dp, 5.dp, 0.dp, 5.dp)
-                    )
-                }
-            }
         }
     }
 }
@@ -210,6 +211,14 @@ fun AgentSelector(
             readOnly = true,
             label = label,
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
+            enabled = false,
+            colors = OutlinedTextFieldDefaults.colors(
+                disabledTextColor = MaterialTheme.colorScheme.onSurface,
+                disabledBorderColor = MaterialTheme.colorScheme.outline,
+                disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                disabledLeadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                disabledTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant
+            ),
             modifier = Modifier.menuAnchor(type = ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                 .pointerHoverIcon(PointerIcon.Hand, overrideDescendants = true)
         )

@@ -21,8 +21,8 @@ import kotlinx.coroutines.withContext
  * @property wins2 The number of wins for agent2.
  * @property moves1 The total number of moves made by agent1 across all games.
  * @property moves2 The total number of moves made by agent2 across all games.
- * @property time1 The total time taken by agent1 to make moves across all games.
- * @property time2 The total time taken by agent2 to make moves across all games.
+ * @property time1 The total time taken by agent1 to make moves across all games, in milliseconds.
+ * @property time2 The total time taken by agent2 to make moves across all games, in milliseconds.
  */
 class Benchmark {
     val agent1: Agent
@@ -92,21 +92,52 @@ class Benchmark {
                         when (result.winner) {
                             Player.WHITE -> wins1 += 1
                             Player.BLACK -> wins2 += 1
-                            Player.NONE -> throw IllegalStateException("Game ended in an invalid state: no winner.")
                         }
                         moves1 += result.movesWhite
                         moves2 += result.movesBlack
+                        time1 += result.timeWhite
+                        time2 += result.timeBlack
                     } else {
                         when (result.winner) {
                             Player.WHITE -> wins2 += 1
                             Player.BLACK -> wins1 += 1
-                            Player.NONE -> throw IllegalStateException("Game ended in an invalid state: no winner.")
                         }
                         moves1 += result.movesBlack
                         moves2 += result.movesWhite
+                        time1 += result.timeBlack
+                        time2 += result.timeWhite
                     }
                 }
             }
+        }
+    }
+
+    /**
+     * The same as [run], but runs the games sequentially instead of in parallel. This can provide more accurate timing results for the agents.
+     */
+    fun runSequential() {
+        reset()
+        repeat(nWhite) {
+            val result = runBlocking { simulateGame(agent1, agent2) }
+            when (result.winner) {
+                Player.WHITE -> wins1 += 1
+                Player.BLACK -> wins2 += 1
+            }
+            moves1 += result.movesWhite
+            moves2 += result.movesBlack
+            time1 += result.timeWhite
+            time2 += result.timeBlack
+        }
+        repeat(nBlack) {
+            val result = runBlocking { simulateGame(agent2, agent1) }
+            when (result.winner) {
+                Player.WHITE -> wins2 += 1
+                Player.BLACK -> wins1 += 1
+            }
+            moves1 += result.movesBlack
+            moves2 += result.movesWhite
+            time1 += result.timeBlack
+            time2 += result.timeWhite
         }
     }
 
@@ -133,23 +164,27 @@ class Benchmark {
         val game = Game()
         var movesWhite = 0
         var movesBlack = 0
+        var timeWhite = 0L
+        var timeBlack = 0L
 
-        var winner = game.status().winner()
+        var winner = game.winner()
         while (winner == null) {
             when (game.turn) {
                 Player.WHITE -> {
                     movesWhite += 1
+                    val startTime = System.nanoTime()
                     game.move(agentWhite.selectMove(game))
+                    timeWhite += System.nanoTime() - startTime
                 }
 
                 Player.BLACK -> {
                     movesBlack += 1
+                    val startTime = System.nanoTime()
                     game.move(agentBlack.selectMove(game))
+                    timeBlack += System.nanoTime() - startTime
                 }
-
-                Player.NONE -> throw IllegalStateException("Game is in an invalid state: no player's turn.")
             }
-            winner = game.status().winner()
+            winner = game.winner()
         }
 
         return SimulatedGameResult(
@@ -157,7 +192,9 @@ class Benchmark {
             movesWhite = movesWhite,
             movesBlack = movesBlack,
             agentWhite = agentWhite,
-            agentBlack = agentBlack
+            agentBlack = agentBlack,
+            timeWhite = timeWhite,
+            timeBlack = timeBlack
         )
     }
 }
