@@ -45,6 +45,14 @@ tasks {
         mainClass.set("io.github.amamic1803.breakthrough.scripts.HeuristicWeightsGridSearchKt")
     }
 
+        register<JavaExec>("runHeuristicWeightsGridSearch2") {
+        group = "application"
+        description = "Runs HeuristicWeightsGridSearch2Kt"
+
+        classpath = sourceSets["main"].runtimeClasspath
+        mainClass.set("io.github.amamic1803.breakthrough.scripts.HeuristicWeightsGridSearch2Kt")
+    }
+
     register<JavaExec>("runHeuristicWeightsRandomSearch") {
         group = "application"
         description = "Runs HeuristicWeightsRandomSearchKt"

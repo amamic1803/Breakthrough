@@ -10,7 +10,7 @@ class Combined : Heuristic {
             "A heuristic that combines multiple heuristics by taking a weighted sum of their normalized scores. The weights are determined by the user and can be adjusted to prioritize certain heuristics over others."
     }
 
-    val heuristics: List<Pair<Heuristic, Double>>
+    var heuristics: List<Pair<Heuristic, Double>>
 
     constructor(heuristics: List<Pair<Heuristic, Double>>) {
         this.heuristics = heuristics

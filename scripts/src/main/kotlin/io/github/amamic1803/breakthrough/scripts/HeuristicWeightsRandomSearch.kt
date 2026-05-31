@@ -16,19 +16,20 @@ import kotlin.random.Random
 import kotlin.system.measureTimeMillis
 
 // 3500 [0.908513511662697, 0.6128578148796683, 0.6915097851194675, 0.5877827704448843, 0.4600683890822821, 0.7902552420637884, 0.6484737795617685, 0.234704839054116, 0.42976448792861266]
+// 6000 [0.35199687188251194, 0.732393411664613, 0.556885669404711, 0.09406663719349306, 0.4418334494091015, 0.8992146054426535, 0.008646534611546963, 0.025454286857276687, 0.31564061602227333]
 fun main() {
     val depth = 3
     val simulations = 100
     val heuristic = Combined(
-        Pair(CentreProximity(), 0.1),
-        Pair(CornersProximity(), 0.1),
-        Pair(Influence(), 0.1),
-        Pair(LineCompletion(), 0.1),
-        Pair(Material(), 0.1),
-        Pair(Mobility(), 0.1),
-        Pair(OwnBackRankCount(), 0.1),
-        Pair(SidesProximity(), 0.1),
-        Pair(VictoryRankProximity(), 0.1)
+        Pair(CentreProximity(), 0.908513511662697),
+        Pair(CornersProximity(), 0.6128578148796683),
+        Pair(Influence(), 0.6915097851194675),
+        Pair(LineCompletion(), 0.5877827704448843),
+        Pair(Material(), 0.4600683890822821),
+        Pair(Mobility(), 0.7902552420637884),
+        Pair(OwnBackRankCount(), 0.6484737795617685),
+        Pair(SidesProximity(), 0.234704839054116),
+        Pair(VictoryRankProximity(), 0.42976448792861266)
     )
     var bestHeuristic = heuristic.copy()
     val printWeights = { h: Combined ->
@@ -38,9 +39,7 @@ fun main() {
 
     var c = 0
     while (true) {
-        for (i in heuristic.heuristics.indices) {
-            heuristic.heuristics[i] = heuristic.heuristics[i].first to Random.nextDouble(0.0, 1.0)
-        }
+        heuristic.heuristics = heuristic.heuristics.asSequence().map { it.first to Random.nextDouble(0.0, 1.0) }.toList()
 
         print("Iteration $c: ")
 
