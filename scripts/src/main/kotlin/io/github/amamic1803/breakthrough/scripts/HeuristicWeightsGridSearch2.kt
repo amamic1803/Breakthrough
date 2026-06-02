@@ -9,7 +9,7 @@ import io.github.amamic1803.breakthrough.agents.heuristics.LineCompletion
 import io.github.amamic1803.breakthrough.agents.heuristics.Combined
 import kotlin.system.measureTimeMillis
 
-// victory rank 1, sides 0
+// [1.0, 1.0, 0.8, 1.0]
 fun main() {
     val depth = 3
     val simulations = 100

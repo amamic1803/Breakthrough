@@ -8,7 +8,7 @@ import kotlin.math.exp
 import kotlin.math.round
 import kotlin.math.sqrt
 
-class AlphaZero(val iterations: Int = 800, val c: Double = sqrt(2.0)) : Agent {
+class AlphaZero(val iterations: Int = 800, val c: Double = 1.5) : Agent {
     private var predictor: OnnxPredictor? = null
 
     override fun identifier(): String {
@@ -29,13 +29,13 @@ class AlphaZero(val iterations: Int = 800, val c: Double = sqrt(2.0)) : Agent {
             // find leaf
             var lastNode = path.last()
             while (!lastNode.isLeaf()) {
-                val childrenVisitSumSqrt = sqrt(lastNode.children!!.sumOf { it.visits }.toDouble())
+                val totalVisitSqrt = sqrt(lastNode.visits.toDouble())
                 childrenPuctValues.clear()
                 for (child in lastNode.children!!) {
                     if (child.visits == 0) {
                         childrenPuctValues.add(Double.POSITIVE_INFINITY)
                     } else {
-                        val uctValue = -child.meanValue() + child.prior * childrenVisitSumSqrt / (1 + child.visits)
+                        val uctValue = -child.meanValue() + c * child.prior * totalVisitSqrt / (1 + child.visits)
                         childrenPuctValues.add(uctValue)
                     }
                 }

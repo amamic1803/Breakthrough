@@ -29,7 +29,7 @@ class MCTS(val iterations: Int = 1000, val c: Double = sqrt(2.0)) : Agent {
                     if (child.visits == 0) {
                         Double.POSITIVE_INFINITY
                     } else {
-                        -child.meanValue() + c * sqrt(ln(lastNode.visits.toDouble()) / child.visits.toDouble())
+                        -child.meanValue() + c * sqrt(2.0 * ln(lastNode.visits.toDouble()) / child.visits.toDouble())
                     }
                 }
                 path.add(bestChild)

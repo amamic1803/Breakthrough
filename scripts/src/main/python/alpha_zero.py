@@ -101,7 +101,7 @@ class MCTSNode:
 
 
 @torch.no_grad()
-def choose_move(game: Game, model: PolicyValueNetwork, iterations = 800, c = math.sqrt(2)):
+def choose_move(game: Game, model: PolicyValueNetwork, iterations = 800, c = 1.5):
     root = MCTSNode(model, game)
     root.expand()
 
@@ -120,8 +120,8 @@ def choose_move(game: Game, model: PolicyValueNetwork, iterations = 800, c = mat
         # find leaf
         last_node = path[-1]
         while not last_node.is_leaf():
-            children_visit_sum_sqrt = math.sqrt(sum(map(lambda x: x.visits, last_node.children)))
-            children_puct = [float("inf") if child.visits == 0 else -child.mean_value() + c * child.prior * children_visit_sum_sqrt / (child.visits + 1) for child in last_node.children]
+            total_visit_sqrt = math.sqrt(last_node.visits)
+            children_puct = [float("inf") if child.visits == 0 else -child.mean_value() + c * child.prior * total_visit_sqrt / (child.visits + 1) for child in last_node.children]
             max_puct = max(children_puct)
             max_children = [i for i in range(len(children_puct)) if children_puct[i] == max_puct]
             best_child = last_node.children[random.choice(max_children)]
