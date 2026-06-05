@@ -8,7 +8,7 @@ import kotlin.math.exp
 import kotlin.math.round
 import kotlin.math.sqrt
 
-class AlphaZero(val iterations: Int = 800, val c: Double = 1.5) : Agent {
+class AlphaZero(val iterations: Int = 1000, val c: Double = 1.5) : Agent {
     private var predictor: OnnxPredictor? = null
 
     override fun identifier(): String {
@@ -86,7 +86,7 @@ class AlphaZero(val iterations: Int = 800, val c: Double = 1.5) : Agent {
 
     private suspend fun loadModel() {
         if (predictor == null) {
-            val bytes = ResourceLoader.readBytes("models/policy_value_network_0000520.onnx")
+            val bytes = ResourceLoader.readBytes("models/policy_value_network_0000600.onnx")
             predictor = OnnxPredictor(
                 modelBytes = bytes
             )

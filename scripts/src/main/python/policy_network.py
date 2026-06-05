@@ -24,8 +24,9 @@ class PolicyNetwork(nn.Module):
         self.conv2 = nn.Conv2d(board_size // 2, board_size, kernel_size=3, padding=1)
         self.conv3 = nn.Conv2d(board_size, board_size, kernel_size=3, padding=1)
 
-        self.fc1 = nn.Linear(board_size * board_size, Game.TOTAL_MOVES * 2)
-        self.fc2 = nn.Linear(Game.TOTAL_MOVES * 2, Game.TOTAL_MOVES)
+        self.fc1 = nn.Linear(board_size * board_size, board_size * board_size // 4)
+        self.fc2 = nn.Linear(board_size * board_size // 4, board_size * board_size // 8)
+        self.fc3 = nn.Linear(board_size * board_size // 8, Game.TOTAL_MOVES)
 
         self.dropout = nn.Dropout(0.15)
 
@@ -38,7 +39,12 @@ class PolicyNetwork(nn.Module):
         x = self.dropout(x)
 
         x = F.relu(self.fc1(x))
-        logits = self.fc2(x)
+        x = self.dropout(x)
+
+        x = F.relu(self.fc2(x))
+        x = self.dropout(x)
+
+        logits = self.fc3(x)
 
         return logits
 
@@ -93,8 +99,8 @@ def train(
     game: Game,
     model: PolicyNetwork,
     episodes: int = 100000,
-    learning_rate: float = 0.001,
-    checkpoint_frequency: int = 1000,
+    learning_rate: float = 0.01,
+    checkpoint_frequency: int = 5000,
 ) -> int:
     if learning_rate <= 0 or checkpoint_frequency <= 0:
         raise ValueError("learning_rate and checkpoint_frequency must be positive")
@@ -151,7 +157,7 @@ def main():
 
     if sys.argv[1] == "train":
         # training
-        train(game, model, episodes=100000, checkpoint_frequency=1000)
+        train(game, model)
     elif sys.argv[1] == "export":
         # loading checkpoint
         last_episode = train(game, model, episodes=0)

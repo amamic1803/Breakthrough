@@ -6,7 +6,7 @@ import io.github.amamic1803.breakthrough.core.Player
 
 class VictoryRankProximity : Heuristic() {
     companion object {
-        private const val MINIMUM = Game.COLS * (1.0 / (Game.ROWS - 1.0) + 1.0 / (Game.ROWS - 2.0))
+        private const val MINIMUM = 0.0
         private const val MAXIMUM = Game.COLS * (1.0 / 1.0 + 1.0 / 2.0)
         private const val IDENTIFIER = "VictoryRankProximity"
         private const val DESCRIPTION =
@@ -32,11 +32,11 @@ class VictoryRankProximity : Heuristic() {
     override suspend fun evaluate(gameState: Game, player: Player): Double {
         return if (player == Player.WHITE) {
             gameState.pieces(player).asSequence().fold(0.0) { acc, piece ->
-                acc + 1.0 / (Game.ROWS - 1 - piece.first)
+                acc + 1.0 / (Game.ROWS - 1 - piece.first + 1.0)
             }
         } else {
             gameState.pieces(player).asSequence().fold(0.0) { acc, piece ->
-                acc + 1.0 / piece.first
+                acc + 1.0 / (piece.first + 1.0)
             }
         }
     }

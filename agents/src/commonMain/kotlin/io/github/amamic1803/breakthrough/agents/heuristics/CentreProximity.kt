@@ -8,10 +8,9 @@ import kotlin.math.abs
 class CentreProximity : Heuristic() {
     companion object {
         // minimum and maximum values are hand calculated for 8x8 board
-        private const val MINIMUM =
-            4 * (1.0 / (1.0 + 0.5 + 0.5) + 2 * 1.0 / (1.0 + 0.5 + 1.5) + 1.0 / (1.0 + 1.5 + 1.5))
+        private const val MINIMUM = 0.0
         private const val MAXIMUM =
-            4 * (1.0 / (1.0 + 2.5 + 2.5) + 2 * 1.0 / (1.0 + 2.5 + 3.5) + 1.0 / (1.0 + 3.5 + 3.5))
+            4 * (1.0 / (1.0 + 0.5 + 0.5) + 2 * 1.0 / (1.0 + 1.5 + 0.5) + 1.0 / (1.0 + 1.5 + 1.5))
         private const val IDENTIFIER = "CentreProximity"
         private const val DESCRIPTION =
             "The proximity of the player's pieces to the centre of the board. The closer the pieces are to the centre, the higher the score."

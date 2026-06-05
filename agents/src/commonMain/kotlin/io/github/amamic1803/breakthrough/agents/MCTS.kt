@@ -3,6 +3,9 @@ package io.github.amamic1803.breakthrough.agents
 import io.github.amamic1803.breakthrough.core.Game
 import io.github.amamic1803.breakthrough.core.Move
 import io.github.amamic1803.breakthrough.core.Player
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.yield
 import kotlin.math.ln
 import kotlin.math.sqrt
 
@@ -19,17 +22,24 @@ class MCTS(val iterations: Int = 1000, val c: Double = sqrt(2.0)) : Agent {
         root.expand()
         val path: MutableList<MCTSNode> = mutableListOf()
         for (i in 0 until iterations) {
+            if (i % 16 == 0) {
+                // On web/wasm this gives the event loop a chance to render and process input.
+                currentCoroutineContext().ensureActive()
+                yield()
+            }
+
             path.clear()
             path.add(root)
 
             // find leaf
             var lastNode = path.last()
             while (!lastNode.isLeaf()) {
+                val lastNodeVisitsLn = ln(lastNode.visits.toDouble())
                 val bestChild = lastNode.children!!.maxBy { child ->
                     if (child.visits == 0) {
                         Double.POSITIVE_INFINITY
                     } else {
-                        -child.meanValue() + c * sqrt(2.0 * ln(lastNode.visits.toDouble()) / child.visits.toDouble())
+                        -child.meanValue() + c * sqrt(lastNodeVisitsLn / child.visits.toDouble())
                     }
                 }
                 path.add(bestChild)

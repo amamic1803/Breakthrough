@@ -7,7 +7,7 @@ import kotlin.math.min
 
 class SidesProximity : Heuristic() {
     companion object {
-        private const val MINIMUM = 2.0 * Game.COLS / (1.0 + Game.COLS / 2.0)
+        private const val MINIMUM = 0.0
         private const val MAXIMUM = 2.0 * Game.COLS
         private const val IDENTIFIER = "SidesProximity"
         private const val DESCRIPTION =
