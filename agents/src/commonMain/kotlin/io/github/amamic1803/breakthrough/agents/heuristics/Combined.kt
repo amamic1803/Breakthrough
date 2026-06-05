@@ -27,7 +27,7 @@ class Combined : Heuristic {
     }
 
     override fun identifier(): String {
-        return IDENTIFIER
+        return "$IDENTIFIER(${heuristics.size})"
     }
 
     override fun description(): String {

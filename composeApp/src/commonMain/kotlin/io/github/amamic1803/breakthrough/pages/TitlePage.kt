@@ -61,20 +61,26 @@ import org.jetbrains.compose.resources.vectorResource
 
 
 val heuristic = Combined(
-    Pair(CentreProximity(), 0.908513511662697),
-    Pair(CornersProximity(), 0.6128578148796683),
-    Pair(Influence(), 0.6915097851194675),
-    Pair(Material(), 0.4600683890822821),
-    Pair(Mobility(), 0.7902552420637884),
-    Pair(OwnBackRankCount(), 0.6484737795617685),
-    Pair(SidesProximity(), 0.234704839054116),
-    Pair(VictoryRankProximity(), 0.42976448792861266)
+    Pair(CentreProximity(), 0.005205634714036678),
+    Pair(CornersProximity(), 0.6987591648396018),
+    Pair(Influence(), 0.06463137443062383),
+    Pair(Material(), 0.20590523583091758),
+    Pair(Mobility(), 0.7885392002893193),
+    Pair(OwnBackRankCount(), 0.6435299746151144),
+    Pair(SidesProximity(), 0.3030673647661659),
+    Pair(VictoryRankProximity(), 0.4761640466298118)
+)
+val heuristicGrid = Combined(
+    Pair(SidesProximity(), 0.2),
+    Pair(VictoryRankProximity(), 0.0),
+    Pair(Mobility(), 1.0)
 )
 
 private val agents = listOf(
     Human(),
     Random(),
     Minimax(5, heuristic = heuristic),
+    Minimax(5, heuristic = heuristicGrid),
     PolicyNetwork(),
     Minimax(3, heuristic = ValueNetwork()),
     MCTS(10000),

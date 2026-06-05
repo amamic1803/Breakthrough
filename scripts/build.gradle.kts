@@ -53,6 +53,14 @@ tasks {
         mainClass.set("io.github.amamic1803.breakthrough.scripts.HeuristicWeightsRandomSearchKt")
     }
 
+    register<JavaExec>("runTestVSrandom") {
+        group = "application"
+        description = "Runs TestVSrandomKt"
+
+        classpath = sourceSets["main"].runtimeClasspath
+        mainClass.set("io.github.amamic1803.breakthrough.scripts.TestVSrandomKt")
+    }
+
     val pipInstall by registering(VenvTask::class) {
         group = "setup"
         description = "Installs required Python packages"
