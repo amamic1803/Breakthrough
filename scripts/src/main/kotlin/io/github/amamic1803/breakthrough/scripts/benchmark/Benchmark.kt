@@ -21,8 +21,8 @@ import kotlinx.coroutines.withContext
  * @property wins2 The number of wins for agent2.
  * @property moves1 The total number of moves made by agent1 across all games.
  * @property moves2 The total number of moves made by agent2 across all games.
- * @property time1 The total time taken by agent1 to make moves across all games, in milliseconds.
- * @property time2 The total time taken by agent2 to make moves across all games, in milliseconds.
+ * @property time1 The total time taken by agent1 to make moves across all games, in nanoseconds.
+ * @property time2 The total time taken by agent2 to make moves across all games, in nanoseconds.
  */
 class Benchmark {
     val agent1: Agent
@@ -88,7 +88,7 @@ class Benchmark {
                 }
                 repeat(nWhite + nBlack) {
                     val result = channel.receive()
-                    if (result.agentWhite == agent1) {
+                    if (result.agentWhite === agent1) {
                         when (result.winner) {
                             Player.WHITE -> wins1 += 1
                             Player.BLACK -> wins2 += 1
@@ -168,7 +168,7 @@ class Benchmark {
         var timeBlack = 0L
 
         var winner = game.winner()
-        while (winner == null) {
+        while (winner === null) {
             when (game.turn) {
                 Player.WHITE -> {
                     movesWhite += 1

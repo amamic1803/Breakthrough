@@ -11,7 +11,7 @@ import kotlin.system.measureTimeMillis
 fun main() {
     val depth = 3
     val simulations = 100
-    val intervals = 10
+    val intervals = 5
 
     val heuristic = Combined(
         Pair(SidesProximity(), 1.0 / 3.0),
