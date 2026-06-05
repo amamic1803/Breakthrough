@@ -49,6 +49,11 @@ class PolicyNetwork(nn.Module):
         return logits
 
 
+def sample_gumbel(shape, eps=1e-20):
+    uniform = torch.rand(shape)
+    return -torch.log(-torch.log(uniform + eps) + eps)
+
+
 def play_episode(game: Game, model: PolicyNetwork) -> tuple[list[torch.Tensor], list[torch.Tensor]]:
     game.reset()
 
@@ -61,10 +66,14 @@ def play_episode(game: Game, model: PolicyNetwork) -> tuple[list[torch.Tensor], 
         # forward pass
         logits = model(state)  # (1, moves)
 
+        # add noise
+        gumbel_noise = sample_gumbel(logits.shape)
+        noisy_logits = logits + gumbel_noise
+
         # mask illegal moves
-        mask = torch.full_like(logits, float("-inf"))
+        mask = torch.full_like(noisy_logits, float("-inf"))
         for m in game.legal_moves():
-            mask[0, m] = logits[0, m]
+            mask[0, m] = noisy_logits[0, m]
         probabilities = torch.softmax(mask, dim=1)
 
         # Sample action

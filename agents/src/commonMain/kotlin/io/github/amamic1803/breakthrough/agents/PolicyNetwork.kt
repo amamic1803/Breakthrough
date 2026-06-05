@@ -38,7 +38,7 @@ class PolicyNetwork : Agent {
 
     private suspend fun loadModel() {
         if (predictor == null) {
-            val bytes = ResourceLoader.readBytes("models/policy_network_0011000.onnx")
+            val bytes = ResourceLoader.readBytes("models/policy_network_0030000.onnx")
             predictor = OnnxPredictor(
                 modelBytes = bytes
             )
