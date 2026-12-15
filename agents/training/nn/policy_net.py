@@ -6,12 +6,12 @@ import torch.nn.functional as F
 import torch.nn as nn
 import torch.optim as optim
 
-from core import Game, Player
-from checkpoint import save_checkpoint, load_latest_checkpoint, find_latest_checkpoint
+from ..core.game import Game, Player
+from ..utils.checkpoint import save_checkpoint, load_latest_checkpoint, find_latest_checkpoint
 
 
 EXPORT_PREFIX = "policy_network"
-EXPORT_DIR = Path(__file__).resolve().parent / "exports"
+EXPORT_DIR = Path(__file__).resolve().parents[1] / "exports"
 
 
 class PolicyNetwork(nn.Module):

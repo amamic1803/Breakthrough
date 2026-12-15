@@ -5,7 +5,7 @@ import torch.nn as nn
 import torch.optim as optim
 
 
-CHECKPOINT_DIR = Path(__file__).resolve().parent / "checkpoints"
+CHECKPOINT_DIR = Path(__file__).resolve().parents[1] / "checkpoints"
 
 
 def find_latest_checkpoint(prefix: str) -> int | None:

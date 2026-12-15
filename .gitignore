@@ -32,3 +32,4 @@ kotlin-js-store/
 __pycache__/
 checkpoints/
 exports/
+.venv
