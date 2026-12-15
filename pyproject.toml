@@ -1,0 +1,26 @@
+[project]
+name = "breakthrough"
+version = "0.1.0"
+description = "Python tooling for Breakthrough"
+requires-python = ">=3.15"
+dependencies = [
+    "numpy>=2.3",
+    "torch>=2.15.0",
+    "onnx>=1.21.0",
+    "onnxscript>=0.6.2",
+]
+
+[tool.uv]
+package = false
+environments = [
+    "sys_platform == 'win32'",
+    "sys_platform == 'linux'",
+]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu134" }
+
+[[tool.uv.index]]
+name = "pytorch-cu134"
+url = "https://download.pytorch.org/whl/cu134"
+explicit = true
