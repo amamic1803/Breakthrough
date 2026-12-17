@@ -1,5 +1,4 @@
 import math
-
 import numpy as np
 from collections import deque
 from pathlib import Path
@@ -9,7 +8,6 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 import torch.optim as optim
-
 from ..core.game import Game, Player
 from ..utils.checkpoint import save_checkpoint, load_latest_checkpoint, find_latest_checkpoint
 
@@ -18,62 +16,145 @@ EXPORT_PREFIX = "policy_value_network"
 EXPORT_DIR = Path(__file__).resolve().parents[1] / "exports"
 
 
-class PolicyValueNetwork(nn.Module):
-    def __init__(self, rows: int = Game.ROWS, cols: int = Game.COLS, channels: int = 2):
+def conv_bn(in_ch, out_ch, k):
+    """ Convolution followed by BatchNorm. No bias in convolution. Keeps the spatial dimensions the same using padding. """
+    return nn.Sequential(
+        nn.Conv2d(in_ch, out_ch, k, padding=k // 2, bias=False),
+        nn.BatchNorm2d(out_ch),
+    )
+
+class ResBlock(nn.Module):
+    def __init__(self, ch):
+        super().__init__()
+        self.conv1 = conv_bn(ch, ch, 3)
+        self.conv2 = conv_bn(ch, ch, 3)
+
+    def forward(self, x):
+        y = F.relu(self.conv1(x))
+        y = self.conv2(y)
+        return F.relu(x + y)  # skip connection
+
+class AlphaZeroNet(nn.Module):
+    """ AlphaZero policy/value network for Breakthrough (8x8).
+
+    Input  : (B, 4, 8, 8), 4 planes for each board (row 0 is the home row, row 7 the goal row):
+             0: own pieces
+
+             1: opponent pieces
+
+             2: all ones
+
+             3: row index / 7
+    Policy : (B, 168) logits, index = i * 3 + direction
+    Value  : (B,) in [-1, 1], expected result for the side to move.
+    """
+
+    def __init__(self, channels=128, blocks=10):
         super().__init__()
 
-        board_size = rows * cols
+        self.stem = conv_bn(4, channels, 3)
+        self.body = nn.Sequential(*[ResBlock(channels) for _ in range(blocks)])
 
-        self.conv1 = nn.Conv2d(channels, board_size // 2, kernel_size=3, padding=1)
-        self.conv2 = nn.Conv2d(board_size // 2, board_size, kernel_size=3, padding=1)
-        self.conv3 = nn.Conv2d(board_size, board_size, kernel_size=3, padding=1)
+        # policy head
+        self.policy_conv = conv_bn(channels, 32, 1)
+        self.policy_out = nn.Conv2d(32, 3, 1)  # keeps its bias (no BN after)
 
-        # shared fully-connected layers
-        self.fc_shared1 = nn.Linear(board_size * board_size, board_size * board_size // 4)
-        self.fc_shared2 = nn.Linear(board_size * board_size // 4, board_size * board_size // 8)
+        # value head
+        self.value_conv = conv_bn(channels, 4, 1)
+        self.value_fc1 = nn.Linear(4 * 8 * 8, 128)
+        self.value_fc2 = nn.Linear(128, 1)
 
-        # policy head: outputs logits for each move
-        self.policy_head = nn.Linear(board_size * board_size // 8, Game.TOTAL_MOVES)
+    def forward(self, x):
+        x = F.relu(self.stem(x))
+        x = self.body(x)
 
-        # value head: outputs single scalar value in [-1, 1]
-        self.value_head = nn.Linear(board_size * board_size // 8, 1)
+        p = F.relu(self.policy_conv(x))
+        p = self.policy_out(p)[:, :, :7, :]  # (B, 3, 7, 8), drop goal row
+        p = p.permute(0, 2, 3, 1).reshape(-1, 168)  # (B, 168), i * 3 + dir
 
-        # dropout while training to prevent overfitting; disabled during evaluation
-        self.dropout = nn.Dropout(0.15)
+        v = F.relu(self.value_conv(x)).flatten(1)  # (B, 256)
+        v = F.relu(self.value_fc1(v))
+        v = torch.tanh(self.value_fc2(v)).squeeze(1)  # (B,)
 
-    def forward(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
-        x = F.relu(self.conv1(x))
-        x = F.relu(self.conv2(x))
-        x = F.relu(self.conv3(x))
+        return p, v
 
-        x = torch.flatten(x, 1)
-        x = self.dropout(x)
 
-        x = F.relu(self.fc_shared1(x))
-        x = self.dropout(x)
+def masked_log_softmax(logits, legal_mask):
+    """legal_mask: (B, 168) bool, True for legal moves. Illegal -> -inf."""
+    logits = logits.float().masked_fill(~legal_mask, float("-inf"))
+    return F.log_softmax(logits, dim=1)
 
-        x = F.relu(self.fc_shared2(x))
-        x = self.dropout(x)
+def policy_probs(logits, legal_mask):
+    """Move probabilities for self-play; illegal moves get exactly 0."""
+    return masked_log_softmax(logits, legal_mask).exp()
 
-        # raw logits (not probabilities -> need softmax)
-        policy_logits = self.policy_head(x)
+def alphazero_loss(logits, value, target_pi, target_z, legal_mask=None):
+    """Cross-entropy against MCTS visit distribution + MSE against game result.
 
-        value = self.value_head(x)
-        value = torch.tanh(value)
+    target_pi: (B, 168) visit-count distribution, zero on illegal moves.
+    target_z : (B,) game result from the side to move's view, +1 or -1.
+    legal_mask is optional in training: target_pi is already 0 on illegal
+    moves, so the network learns to ignore them without it.
+    """
+    if legal_mask is None:
+        logp = F.log_softmax(logits.float(), dim=1)
+    else:
+        # Zero out illegal entries so 0 * -inf doesn't produce NaN.
+        logp = masked_log_softmax(logits, legal_mask).masked_fill(~legal_mask, 0.0)
+    policy_loss = -(target_pi * logp).sum(dim=1).mean()
+    value_loss = F.mse_loss(value.float(), target_z)
+    return policy_loss + value_loss, policy_loss, value_loss
 
-        return policy_logits, value
+def make_optimizer(model, lr=1e-3, weight_decay=1e-2):
+    """AdamW with no weight decay on BatchNorm parameters and biases."""
+    decay, no_decay = [], []
+    for p in model.parameters():
+        (decay if p.ndim > 1 else no_decay).append(p)
+    return optim.AdamW(
+        [
+            {"params": decay, "weight_decay": weight_decay},
+            {"params": no_decay, "weight_decay": 0.0},
+        ],
+        lr=lr,
+    )
+
+def mirror(planes, target_pi):
+    """Left-right mirror augmentation: flip columns, swap the two diagonals."""
+    planes = planes.flip(-1)
+    target_pi = (
+        target_pi.view(-1, 7, 8, 3)  # (B, row, col, dir)
+        .flip(2)[..., [2, 1, 0]]
+        .reshape(-1, 168)
+    )
+    return planes, target_pi
+
+
+# if __name__ == "__main__":
+#     net = BreakthroughNet()
+#     n_params = sum(p.numel() for p in net.parameters())
+#     print(f"parameters: {n_params:,}")  # expect 2,996,908
+#
+#     net.eval()
+#     with torch.no_grad():
+#         logits, v = net(torch.zeros(2, IN_PLANES, BOARD, BOARD))
+#     print("policy:", tuple(logits.shape), "value:", tuple(v.shape))
+
+    # Typical use:
+    #   training:  net.train(); loss, lp, lv = alphazero_loss(...); loss.backward()
+    #   self-play: net.eval(); with torch.no_grad(),
+    #              torch.autocast("cuda", dtype=torch.bfloat16): logits, v = net(x)
+
 
 
 class MCTSNode:
-    @torch.no_grad()
-    def __init__(self, model: PolicyValueNetwork, state: Game, prior = 1.0, total_value = 0.0, visits = 0):
-        self.total_value = total_value
-        self.visits = visits
-        self.state = state
-        self.prior = prior
-        self.model = model
-        self.children = None
-        self.moves = None
+    def __init__(self, model: AlphaZeroNet, state: Game, prior = 1.0, total_value = 0.0, visits = 0):
+        self.total_value: float = total_value
+        self.visits: int = visits
+        self.state: Game = state
+        self.prior: float = prior
+        self.model: AlphaZeroNet = model
+        self.children: list[MCTSNode] | None = None
+        self.moves: list[int] | None = None
 
     def mean_value(self):
         return self.total_value / self.visits
@@ -99,9 +180,7 @@ class MCTSNode:
     def is_leaf(self):
         return self.children is None
 
-
-@torch.no_grad()
-def choose_move(game: Game, model: PolicyValueNetwork, iterations = 800, c = 1.5):
+def choose_move(game: Game, model: AlphaZeroNet, iterations = 800, c = 1.5):
     root = MCTSNode(model, game)
     root.expand()
 
@@ -160,9 +239,7 @@ def choose_move(game: Game, model: PolicyValueNetwork, iterations = 800, c = 1.5
     # returns mcts move probabilities (not raw logits!)
     return mcts_probs
 
-
-@torch.no_grad()
-def play_game(game: Game, model: PolicyValueNetwork) -> list[tuple[torch.Tensor, torch.Tensor, torch.Tensor]]:
+def play_game(game: Game, model: AlphaZeroNet) -> list[tuple[torch.Tensor, torch.Tensor, torch.Tensor]]:
     game.reset()
     trajectory = []  # (state, mcts_probs, outcome)
 
@@ -183,10 +260,9 @@ def play_game(game: Game, model: PolicyValueNetwork) -> list[tuple[torch.Tensor,
 
     return trajectory
 
-
 def train(
     game: Game,
-    model: PolicyValueNetwork,
+    model: AlphaZeroNet,
     episodes: int = 65_536,
     games_per_episode: int = 4,
     subepochs_per_episode: int = 128,
@@ -282,7 +358,7 @@ def train(
 def main():
     # setup
     game = Game()
-    model = PolicyValueNetwork()
+    model = AlphaZeroNet()
 
     if sys.argv[1] == "train":
         # training
