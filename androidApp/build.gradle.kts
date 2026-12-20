@@ -1,6 +1,5 @@
 plugins {
     alias(libs.plugins.androidApplication)
-    alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
 }
 
@@ -19,7 +18,11 @@ kotlin {
 
 android {
     namespace = libs.versions.app.id.get()
-    compileSdk = libs.versions.android.sdk.get().toInt()
+    compileSdk {
+        version = release(libs.versions.android.sdk.get().toInt()) {
+            minorApiLevel = libs.versions.android.sdkMinor.get().toInt()
+        }
+    }
 
     defaultConfig {
         minSdk = libs.versions.android.minSdk.get().toInt()

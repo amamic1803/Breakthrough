@@ -3,150 +3,56 @@ name: Release
 on: workflow_dispatch
 
 permissions:
-  contents: write
+  contents: read
+
+defaults:
+  run:
+    shell: bash
 
 jobs:
-  build-jar:
-    name: Build JAR (${{ matrix.platform }})
-    strategy:
-      matrix:
-        platform: [ ubuntu-latest, macos-latest, windows-latest ]
-    runs-on: ${{ matrix.platform }}
-    defaults:
-      run:
-        shell: bash
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v6
-
-      - name: Build JAR file
-        run: |
-          chmod +x ./gradlew
-          ./gradlew packageReleaseUberJarForCurrentOS
-
-      - name: Find JAR file
-        id: find_jar
-        run: |
-          DIR="./composeApp/build/compose/jars"
-          files=( "$DIR"/* )
-          if [ "${#files[@]}" -ne 1 ]; then
-            echo "Expected exactly 1 file in $DIR, found ${#files[@]}" >&2
-            exit 1
-          fi
-          FILE="${files[0]##*/}"
-          echo "PATH=${DIR}" >> $GITHUB_OUTPUT
-          echo "FILE=${FILE}" >> $GITHUB_OUTPUT
-
-      - name: Upload JAR artifact
-        uses: actions/upload-artifact@v6
-        with:
-          name: jar-${{ matrix.platform }}
-          path: ${{ steps.find_jar.outputs.PATH }}/${{ steps.find_jar.outputs.FILE }}
-
-  build-installer:
-    name: Build native installer (${{ matrix.platform }})
-    strategy:
-      matrix:
-        platform: [ ubuntu-latest, macos-latest, windows-latest ]
-    runs-on: ${{ matrix.platform }}
-    defaults:
-      run:
-        shell: bash
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v6
-
-      - name: Build installer file
-        run: |
-          chmod +x ./gradlew
-          ./gradlew packageReleaseDistributionForCurrentOS
-
-      - name: Find installer file
-        id: find_installer
-        run: |
-          DIR="./composeApp/build/compose/binaries/main-release"
-          if [ "${{ matrix.platform }}" == "windows-latest" ]; then
-            DIR="${DIR}/msi"
-          elif [ "${{ matrix.platform }}" == "macos-latest" ]; then
-            DIR="${DIR}/dmg"
-          elif [ "${{ matrix.platform }}" == "ubuntu-latest" ]; then
-            DIR="${DIR}/deb"
-          fi
-          files=( "$DIR"/* )
-          if [ "${#files[@]}" -ne 1 ]; then
-            echo "Expected exactly 1 file in $DIR, found ${#files[@]}" >&2
-            exit 1
-          fi
-          FILE="${files[0]##*/}"
-          echo "PATH=${DIR}" >> $GITHUB_OUTPUT
-          echo "FILE=${FILE}" >> $GITHUB_OUTPUT
-
-      - name: Upload installer artifact
-        uses: actions/upload-artifact@v6
-        with:
-          name: installer-${{ matrix.platform }}
-          path: ${{ steps.find_installer.outputs.PATH }}/${{ steps.find_installer.outputs.FILE }}
-
-  build-apk:
-    name: Build Android APK
+  version:
+    name: Read version
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        shell: bash
-
+    outputs:
+      name: ${{ steps.find_info.outputs.NAME }}
+      version: ${{ steps.find_info.outputs.VERSION }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
-
-      - name: Build APK file
-        env:
-          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
-          SIGNING_KEYSTORE_PASSWORD: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
-          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
-          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
-        run: |
-          echo $SIGNING_KEYSTORE_BASE64 | base64 -d > ./androidApp/breakthrough-keystore.jks
-          export SIGNING_KEYSTORE_PATH="breakthrough-keystore.jks"
-          chmod +x ./gradlew
-          ./gradlew assembleRelease
-
-      - name: Find APK file
-        id: find_apk
-        run: |
-          DIR="./androidApp/build/outputs/apk/release"
-          cd $DIR
-          FILE="*release.apk"
-          echo "PATH=${DIR}" >> $GITHUB_OUTPUT
-          echo "FILE=${FILE}" >> $GITHUB_OUTPUT
-
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v6
-        with:
-          name: apk
-          path: ${{ steps.find_apk.outputs.PATH }}/${{ steps.find_apk.outputs.FILE }}
-
-  create-release:
-    needs: [ build-jar, build-installer, build-apk ]
-    name: Create release
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        shell: bash
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Find app name and version
         id: find_info
         run: |
           NAME=$(grep -m1 -E '^app-name[[:space:]]*=' ./gradle/libs.versions.toml | cut -d'"' -f2)
-          VERSION=$(grep -m1 '^app-version[[:space:]]*=' ./gradle/libs.versions.toml | cut -d'"' -f2)
+          VERSION=$(grep -m1 -E '^app-version[[:space:]]*=' ./gradle/libs.versions.toml | cut -d'"' -f2)
           echo "NAME=${NAME}" >> $GITHUB_OUTPUT
           echo "VERSION=${VERSION}" >> $GITHUB_OUTPUT
 
+      # fail before building anything if the version was not bumped
+      - name: Check that this version was not released yet
+        run: |
+          if git ls-remote --exit-code --tags origin "refs/tags/v${{ steps.find_info.outputs.VERSION }}" > /dev/null; then
+            echo "v${{ steps.find_info.outputs.VERSION }} was already released!" >&2
+            exit 1
+          fi
+
+  build:
+    name: Build
+    needs: version
+    uses: ./.github/workflows/build.yml
+    with:
+      release: true
+    secrets: inherit
+
+  create-release:
+    name: Create release
+    needs: [ version, build ]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      BASE_NAME: ${{ needs.version.outputs.name }}-v${{ needs.version.outputs.version }}
+    steps:
       - name: Download build artifacts
         uses: actions/download-artifact@v8
         with:
@@ -154,42 +60,24 @@ jobs:
 
       - name: Rename artifacts
         run: |
-          mv ./artifacts/jar-ubuntu-latest/* ./artifacts/${{ steps.find_info.outputs.NAME }}-v${{ steps.find_info.outputs.VERSION }}-linux.jar
-          mv ./artifacts/jar-macos-latest/* ./artifacts/${{ steps.find_info.outputs.NAME }}-v${{ steps.find_info.outputs.VERSION }}-macos.jar
-          mv ./artifacts/jar-windows-latest/* ./artifacts/${{ steps.find_info.outputs.NAME }}-v${{ steps.find_info.outputs.VERSION }}-windows.jar
-          mv ./artifacts/installer-ubuntu-latest/* ./artifacts/${{ steps.find_info.outputs.NAME }}-v${{ steps.find_info.outputs.VERSION }}-linux-installer.deb
-          mv ./artifacts/installer-macos-latest/* ./artifacts/${{ steps.find_info.outputs.NAME }}-v${{ steps.find_info.outputs.VERSION }}-macos-installer.dmg
-          mv ./artifacts/installer-windows-latest/* ./artifacts/${{ steps.find_info.outputs.NAME }}-v${{ steps.find_info.outputs.VERSION }}-windows-installer.msi
-          mv ./artifacts/apk/* ./artifacts/${{ steps.find_info.outputs.NAME }}-v${{ steps.find_info.outputs.VERSION }}.apk
-
-      - name: Check if this version was already released
-        uses: mukunku/tag-exists-action@v1.7.0
-        id: checkTag
-        with:
-          tag: 'v${{ steps.find_info.outputs.VERSION }}'
-
-      - name: Terminate if this version was already released
-        if: steps.checkTag.outputs.exists == 'true'
-        run: |
-          echo "v${{ steps.find_info.outputs.VERSION }} was already released!" >&2
-          exit 1
+          mkdir ./release
+          mv ./artifacts/jar-linux/*.jar ./release/${BASE_NAME}-linux.jar
+          mv ./artifacts/jar-macos/*.jar ./release/${BASE_NAME}-macos.jar
+          mv ./artifacts/jar-windows/*.jar ./release/${BASE_NAME}-windows.jar
+          mv ./artifacts/installer-linux/*.deb ./release/${BASE_NAME}-linux-installer.deb
+          mv ./artifacts/installer-macos/*.dmg ./release/${BASE_NAME}-macos-installer.dmg
+          mv ./artifacts/installer-windows/*.msi ./release/${BASE_NAME}-windows-installer.msi
+          mv ./artifacts/apk/*.apk ./release/${BASE_NAME}.apk
 
       - name: Create release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           body: |
-            ### **_${{ steps.find_info.outputs.NAME }}-v${{ steps.find_info.outputs.VERSION }}_**
+            ### **_${{ env.BASE_NAME }}_**
           draft: false
           prerelease: false
-          files: |
-            ./artifacts/${{ steps.find_info.outputs.NAME }}-v${{ steps.find_info.outputs.VERSION }}-linux.jar
-            ./artifacts/${{ steps.find_info.outputs.NAME }}-v${{ steps.find_info.outputs.VERSION }}-macos.jar
-            ./artifacts/${{ steps.find_info.outputs.NAME }}-v${{ steps.find_info.outputs.VERSION }}-windows.jar
-            ./artifacts/${{ steps.find_info.outputs.NAME }}-v${{ steps.find_info.outputs.VERSION }}-linux-installer.deb
-            ./artifacts/${{ steps.find_info.outputs.NAME }}-v${{ steps.find_info.outputs.VERSION }}-macos-installer.dmg
-            ./artifacts/${{ steps.find_info.outputs.NAME }}-v${{ steps.find_info.outputs.VERSION }}-windows-installer.msi
-            ./artifacts/${{ steps.find_info.outputs.NAME }}-v${{ steps.find_info.outputs.VERSION }}.apk
-          name: v${{ steps.find_info.outputs.VERSION }}
-          tag_name: v${{ steps.find_info.outputs.VERSION }}
+          files: ./release/*
+          name: v${{ needs.version.outputs.version }}
+          tag_name: v${{ needs.version.outputs.version }}
           fail_on_unmatched_files: true
           token: ${{ secrets.GITHUB_TOKEN }}

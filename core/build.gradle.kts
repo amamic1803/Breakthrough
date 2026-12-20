@@ -14,7 +14,11 @@ kotlin {
 
     android {
         namespace = "${libs.versions.app.id.get()}.core"
-        compileSdk = libs.versions.android.sdk.get().toInt()
+        compileSdk {
+            version = release(libs.versions.android.sdk.get().toInt()) {
+                minorApiLevel = libs.versions.android.sdkMinor.get().toInt()
+            }
+        }
         minSdk = libs.versions.android.minSdk.get().toInt()
         compilerOptions {
             jvmTarget.set(JvmTarget.fromTarget(libs.versions.jdk.version.get()))

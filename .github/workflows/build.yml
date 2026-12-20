@@ -1,0 +1,129 @@
+name: Build
+
+# Reusable workflow holding every build command, called by ci.yml and release.yml.
+on:
+  workflow_call:
+    inputs:
+      release:
+        description: Build a signed release APK instead of a debug one, and skip the website.
+        type: boolean
+        default: false
+    secrets:
+      SIGNING_KEYSTORE_BASE64:
+        required: false
+      SIGNING_KEYSTORE_PASSWORD:
+        required: false
+      SIGNING_KEY_ALIAS:
+        required: false
+      SIGNING_KEY_PASSWORD:
+        required: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  check:
+    name: Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Run checks
+        run: ./gradlew check
+
+  desktop:
+    name: Desktop (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: linux
+            runner: ubuntu-latest
+            installer: deb/*.deb
+          - os: macos
+            runner: macos-latest
+            installer: dmg/*.dmg
+          - os: windows
+            runner: windows-latest
+            installer: msi/*.msi
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Build JAR and installer
+        run: ./gradlew packageReleaseUberJarForCurrentOS packageReleaseDistributionForCurrentOS
+
+      - name: Upload JAR
+        uses: actions/upload-artifact@v7
+        with:
+          name: jar-${{ matrix.os }}
+          path: composeApp/build/compose/jars/*.jar
+          if-no-files-found: error
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: installer-${{ matrix.os }}
+          path: composeApp/build/compose/binaries/main-release/${{ matrix.installer }}
+          if-no-files-found: error
+
+  android:
+    name: Android
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Build debug APK
+        if: ${{ !inputs.release }}
+        run: ./gradlew :androidApp:assembleDebug
+
+      - name: Build signed release APK
+        if: ${{ inputs.release }}
+        env:
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          SIGNING_KEYSTORE_PATH: ${{ runner.temp }}/keystore.jks
+          SIGNING_KEYSTORE_PASSWORD: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          echo "$SIGNING_KEYSTORE_BASE64" | base64 -d > "$SIGNING_KEYSTORE_PATH"
+          ./gradlew :androidApp:assembleRelease
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: apk
+          path: androidApp/build/outputs/apk/${{ inputs.release && 'release' || 'debug' }}/*.apk
+          if-no-files-found: error
+
+  website:
+    name: Website
+    if: ${{ !inputs.release }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Build website
+        run: ./gradlew wasmJsBrowserDistribution
+
+      - name: Upload website
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: composeApp/build/dist/wasmJs/productionExecutable

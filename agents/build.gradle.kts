@@ -18,7 +18,11 @@ kotlin {
 
     android {
         namespace = "${libs.versions.app.id.get()}.agents"
-        compileSdk = libs.versions.android.sdk.get().toInt()
+        compileSdk {
+            version = release(libs.versions.android.sdk.get().toInt()) {
+                minorApiLevel = libs.versions.android.sdkMinor.get().toInt()
+            }
+        }
         minSdk = libs.versions.android.minSdk.get().toInt()
         compilerOptions {
             jvmTarget.set(JvmTarget.fromTarget(libs.versions.jdk.version.get()))
@@ -44,7 +48,7 @@ kotlin {
             implementation(libs.onnxruntime)
         }
         webMain.dependencies {
-            implementation(npm("onnxruntime-web", libs.versions.onnxruntime.get()))
+            npm("onnxruntime-web", libs.versions.onnxruntime.get())
             implementation(libs.kotlinx.browser)
         }
     }
