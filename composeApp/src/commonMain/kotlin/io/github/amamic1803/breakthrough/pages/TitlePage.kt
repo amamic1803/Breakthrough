@@ -111,8 +111,8 @@ fun TitlePage(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .safeContentPadding()
-            .background(color = MaterialTheme.colorScheme.surface),
+            .background(color = MaterialTheme.colorScheme.surface)
+            .safeContentPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Top
     ) {

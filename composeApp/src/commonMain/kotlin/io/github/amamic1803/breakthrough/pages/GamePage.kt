@@ -220,8 +220,8 @@ fun GamePage(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .safeContentPadding()
-            .background(MaterialTheme.colorScheme.surface),
+            .background(MaterialTheme.colorScheme.surface)
+            .safeContentPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Top
     ) {

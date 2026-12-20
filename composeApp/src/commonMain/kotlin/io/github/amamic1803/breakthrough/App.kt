@@ -15,10 +15,11 @@ import io.github.amamic1803.breakthrough.theme.lightScheme
 
 @Composable
 @Preview
-fun App() {
+fun App(onDarkThemeChange: (Boolean) -> Unit = {}) {
     val isSystemDark = isSystemInDarkTheme()
     var darkTheme by remember { mutableStateOf(isSystemDark) }
     val changeTheme = { darkTheme = !darkTheme }
+    LaunchedEffect(darkTheme) { onDarkThemeChange(darkTheme) }
 
     var page by remember { mutableStateOf("title") }
     val setPage = { newPage: String -> page = newPage }
