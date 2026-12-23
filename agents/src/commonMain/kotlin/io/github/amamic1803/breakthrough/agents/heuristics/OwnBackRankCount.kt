@@ -37,10 +37,6 @@ class OwnBackRankCount : Heuristic() {
         return MAXIMUM - count.toDouble()
     }
 
-    override fun copy(): OwnBackRankCount {
-        return OwnBackRankCount()
-    }
-
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other == null || this::class != other::class) return false

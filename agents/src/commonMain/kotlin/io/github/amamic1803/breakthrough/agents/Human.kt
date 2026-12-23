@@ -3,9 +3,12 @@ package io.github.amamic1803.breakthrough.agents
 import io.github.amamic1803.breakthrough.core.Game
 import io.github.amamic1803.breakthrough.core.Move
 
-class Human : Agent {
+class Human : Agent() {
+    companion object {
+        private const val IDENTIFIER: String = "Human"
+    }
     override fun identifier(): String {
-        return "Human"
+        return IDENTIFIER
     }
 
     override suspend fun selectMove(gameState: Game): Move {

@@ -36,10 +36,6 @@ class Material : Heuristic() {
         }
     }
 
-    override fun copy(): Material {
-        return Material()
-    }
-
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other == null || this::class != other::class) return false

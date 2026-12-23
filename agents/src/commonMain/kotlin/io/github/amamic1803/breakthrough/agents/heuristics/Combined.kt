@@ -10,7 +10,7 @@ class Combined : Heuristic {
             "A heuristic that combines multiple heuristics by taking a weighted sum of their normalized scores. The weights are determined by the user and can be adjusted to prioritize certain heuristics over others."
     }
 
-    var heuristics: List<Pair<Heuristic, Double>>
+    val heuristics: List<Pair<Heuristic, Double>>
 
     constructor(heuristics: List<Pair<Heuristic, Double>>) {
         this.heuristics = heuristics
@@ -27,7 +27,7 @@ class Combined : Heuristic {
     }
 
     override fun identifier(): String {
-        return "$IDENTIFIER(${heuristics.size})"
+        return IDENTIFIER
     }
 
     override fun description(): String {
@@ -38,16 +38,12 @@ class Combined : Heuristic {
         gameState: Game,
         player: Player
     ): Double {
-        return heuristics.fold(0.0) { acc, (heuristic, weight) ->
+        return heuristics.fold(0.0) { acc, [heuristic, weight] ->
             val hMin = heuristic.minimum()
             val hMax = heuristic.maximum()
             val normScore = (heuristic.evaluate(gameState, player) - hMin) / (hMax - hMin)
             acc + weight * normScore
         }
-    }
-
-    override fun copy(): Combined {
-        return Combined(heuristics.map { it.first.copy() to it.second }.toList())
     }
 
     override fun equals(other: Any?): Boolean {

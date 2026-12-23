@@ -5,7 +5,7 @@ import io.github.amamic1803.breakthrough.agents.shared.ResourceLoader
 import io.github.amamic1803.breakthrough.core.Game
 import io.github.amamic1803.breakthrough.core.Player
 
-class ValueNetwork : Heuristic() {
+class ValueNet : Heuristic() {
     companion object {
         private const val MINIMUM: Double = -1.0
         private const val MAXIMUM: Double = 1.0
@@ -69,22 +69,16 @@ class ValueNetwork : Heuristic() {
         }
     }
 
-    override fun copy(): Heuristic {
-        val copy = ValueNetwork()
-        copy.predictor = this.predictor
-        return copy
-    }
-
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other == null || this::class != other::class) return false
 
-        other as ValueNetwork
+        other as ValueNet
 
         return predictor == other.predictor
     }
 
     override fun hashCode(): Int {
-        return predictor?.hashCode() ?: 0
+        return predictor.hashCode()
     }
 }

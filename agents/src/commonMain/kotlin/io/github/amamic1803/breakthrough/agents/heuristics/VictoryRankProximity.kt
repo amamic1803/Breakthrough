@@ -41,10 +41,6 @@ class VictoryRankProximity : Heuristic() {
         }
     }
 
-    override fun copy(): VictoryRankProximity {
-        return VictoryRankProximity()
-    }
-
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other == null || this::class != other::class) return false

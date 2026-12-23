@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeContentPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -34,7 +33,6 @@ import breakthrough.composeapp.generated.resources.Res
 import breakthrough.composeapp.generated.resources.black_pawn
 import breakthrough.composeapp.generated.resources.robot
 import breakthrough.composeapp.generated.resources.white_pawn
-import io.github.amamic1803.breakthrough.agents.Agent
 import io.github.amamic1803.breakthrough.agents.Human
 import io.github.amamic1803.breakthrough.components.BackButton
 import io.github.amamic1803.breakthrough.components.ChangeThemeButton
@@ -44,6 +42,7 @@ import io.github.amamic1803.breakthrough.components.ReverseButton
 import io.github.amamic1803.breakthrough.core.Game
 import io.github.amamic1803.breakthrough.core.Move
 import io.github.amamic1803.breakthrough.core.Player
+import io.github.amamic1803.breakthrough.settings.AppSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.vectorResource
@@ -55,9 +54,7 @@ fun GamePage(
     page: String = "game",
     setPage: (String) -> Unit = {},
     changeTheme: () -> Unit = {},
-    agentWhite: Agent = Human(),
-    agentBlack: Agent = Human(),
-    autoRestart: Boolean = false
+    settings: AppSettings = AppSettings(),
 ) {
     var perspective by remember { mutableStateOf("white") }
     var gameId by remember { mutableStateOf(0) }
@@ -219,9 +216,7 @@ fun GamePage(
 
     Column(
         modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface)
-            .safeContentPadding(),
+            .fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Top
     ) {

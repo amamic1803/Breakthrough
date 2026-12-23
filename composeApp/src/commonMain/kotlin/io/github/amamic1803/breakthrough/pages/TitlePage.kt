@@ -1,7 +1,6 @@
 package io.github.amamic1803.breakthrough.pages
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeContentPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -45,7 +43,7 @@ import io.github.amamic1803.breakthrough.agents.AlphaZero
 import io.github.amamic1803.breakthrough.agents.Human
 import io.github.amamic1803.breakthrough.agents.MCTS
 import io.github.amamic1803.breakthrough.agents.Minimax
-import io.github.amamic1803.breakthrough.agents.PolicyNetwork
+import io.github.amamic1803.breakthrough.agents.PolicyNet
 import io.github.amamic1803.breakthrough.agents.Random
 import io.github.amamic1803.breakthrough.agents.heuristics.CentreProximity
 import io.github.amamic1803.breakthrough.agents.heuristics.Combined
@@ -55,7 +53,7 @@ import io.github.amamic1803.breakthrough.agents.heuristics.Material
 import io.github.amamic1803.breakthrough.agents.heuristics.Mobility
 import io.github.amamic1803.breakthrough.agents.heuristics.OwnBackRankCount
 import io.github.amamic1803.breakthrough.agents.heuristics.SidesProximity
-import io.github.amamic1803.breakthrough.agents.heuristics.ValueNetwork
+import io.github.amamic1803.breakthrough.agents.heuristics.ValueNet
 import io.github.amamic1803.breakthrough.agents.heuristics.VictoryRankProximity
 import io.github.amamic1803.breakthrough.components.ChangeThemeButton
 import org.jetbrains.compose.resources.vectorResource
@@ -82,11 +80,14 @@ private val agents = listOf(
     Random(),
     Minimax(5, heuristic = heuristic),
     Minimax(5, heuristic = heuristicGrid),
-    PolicyNetwork(),
-    Minimax(3, heuristic = ValueNetwork()),
+    PolicyNet(),
+    Minimax(3, heuristic = ValueNet()),
     MCTS(10000),
     AlphaZero()
 )
+
+/** Finds the agent with the given [Agent.identifier], or [Human] if there is no such agent. */
+fun findAgent(id: String?): Agent = agents.find { it.identifier() == id } ?: Human()
 
 
 @Composable
@@ -110,9 +111,7 @@ fun TitlePage(
     }
     Column(
         modifier = Modifier
-            .fillMaxSize()
-            .background(color = MaterialTheme.colorScheme.surface)
-            .safeContentPadding(),
+            .fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Top
     ) {

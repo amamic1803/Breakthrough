@@ -9,9 +9,13 @@ import kotlinx.coroutines.yield
 import kotlin.math.ln
 import kotlin.math.sqrt
 
-class MCTS(val iterations: Int = 1000, val c: Double = sqrt(2.0)) : Agent {
+class MCTS(var iterations: Int = 1000) : Agent() {
+    companion object {
+        private const val IDENTIFIER: String = "MCTS"
+    }
+
     override fun identifier(): String {
-        return "MCTS($iterations)"
+        return IDENTIFIER
     }
 
     override suspend fun selectMove(gameState: Game): Move {
@@ -39,7 +43,7 @@ class MCTS(val iterations: Int = 1000, val c: Double = sqrt(2.0)) : Agent {
                     if (child.visits == 0) {
                         Double.POSITIVE_INFINITY
                     } else {
-                        -child.meanValue() + c * sqrt(lastNodeVisitsLn / child.visits.toDouble())
+                        -child.meanValue() + sqrt(2 * lastNodeVisitsLn / child.visits.toDouble())
                     }
                 }
                 path.add(bestChild)

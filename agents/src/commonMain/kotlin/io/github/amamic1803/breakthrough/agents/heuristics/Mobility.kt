@@ -31,10 +31,6 @@ class Mobility : Heuristic() {
         return gameState.movesAll(player).asSequence().count().toDouble()
     }
 
-    override fun copy(): Mobility {
-        return Mobility()
-    }
-
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other == null || this::class != other::class) return false

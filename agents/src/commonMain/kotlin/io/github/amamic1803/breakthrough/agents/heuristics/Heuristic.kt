@@ -46,13 +46,6 @@ abstract class Heuristic {
     abstract suspend fun evaluate(gameState: Game, player: Player): Double
 
     /**
-     * Creates and returns a copy of this heuristic. This is useful for algorithms that need to modify heuristics without affecting the original instance.
-     *
-     * @return A new instance of the heuristic that is a copy of this one.
-     */
-    abstract fun copy(): Heuristic
-
-    /**
      * Determines whether this heuristic is equal to another object.
      * @param other The object to compare with this heuristic.
      * @return true if the other object is a [Heuristic] equal to this one, false otherwise.
@@ -64,4 +57,36 @@ abstract class Heuristic {
      * @return A hash code value for this heuristic.
      */
     abstract override fun hashCode(): Int
+}
+
+/**
+ * A list of all available heuristics in the Breakthrough game.
+ * Each heuristic implements the [Heuristic] abstract class and provides a unique evaluation function.
+ */
+val heuristics: List<Heuristic> = listOf(
+    CentreProximity(),
+    CornersProximity(),
+    Influence(),
+    Material(),
+    Mobility(),
+    OwnBackRankCount(),
+    SidesProximity(),
+    ValueNet(),
+    VictoryRankProximity()
+)
+
+/**
+ * Returns a heuristic instance based on its unique identifier.
+ *
+ * @param identifier The unique identifier of the heuristic to retrieve.
+ * @return The [Heuristic] instance corresponding to the provided identifier.
+ * @throws IllegalArgumentException if no heuristic with the given identifier is found.
+ */
+fun heuristicFromIdentifier(identifier: String): Heuristic {
+    for (h in heuristics) {
+        if (h.identifier() == identifier) {
+            return h
+        }
+    }
+    throw IllegalArgumentException("Unknown heuristic identifier: $identifier")
 }

@@ -6,11 +6,15 @@ import io.github.amamic1803.breakthrough.core.Game
 import io.github.amamic1803.breakthrough.core.Move
 
 
-class PolicyNetwork : Agent {
+class PolicyNet : Agent() {
+    private companion object {
+        private const val IDENTIFIER: String = "PolicyNet"
+    }
+
     private var predictor: OnnxPredictor? = null
 
     override fun identifier(): String {
-        return "PolicyNet"
+        return IDENTIFIER
     }
 
     override suspend fun selectMove(gameState: Game): Move {

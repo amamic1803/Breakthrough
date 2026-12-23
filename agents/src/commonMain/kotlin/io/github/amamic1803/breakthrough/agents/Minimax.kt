@@ -1,6 +1,9 @@
 package io.github.amamic1803.breakthrough.agents
 
+import io.github.amamic1803.breakthrough.agents.heuristics.Combined
 import io.github.amamic1803.breakthrough.agents.heuristics.Heuristic
+import io.github.amamic1803.breakthrough.agents.heuristics.Mobility
+import io.github.amamic1803.breakthrough.agents.heuristics.SidesProximity
 import io.github.amamic1803.breakthrough.core.Game
 import io.github.amamic1803.breakthrough.core.Move
 import io.github.amamic1803.breakthrough.core.Player
@@ -10,11 +13,21 @@ import kotlinx.coroutines.yield
 import kotlin.math.max
 import kotlin.math.min
 
-class Minimax(val depth: Int = 5, val heuristic: Heuristic) : Agent {
+class Minimax(
+    var depth: Int = 5,
+    var heuristic: Heuristic = Combined(
+        Pair(SidesProximity(), 0.2),
+        Pair(Mobility(), 1.0)
+    )
+) : Agent() {
+    companion object {
+        private const val IDENTIFIER: String = "Minimax"
+    }
+
     private var exploredNodes: Int = 0
 
     override fun identifier(): String {
-        return "Minimax(d=$depth, h=${heuristic.identifier()})"
+        return IDENTIFIER
     }
 
     override suspend fun selectMove(gameState: Game): Move {

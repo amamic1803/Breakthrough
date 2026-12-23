@@ -1,7 +1,7 @@
 package io.github.amamic1803.breakthrough.scripts
 
 import io.github.amamic1803.breakthrough.agents.Minimax
-import io.github.amamic1803.breakthrough.agents.PolicyNetwork
+import io.github.amamic1803.breakthrough.agents.PolicyNet
 import io.github.amamic1803.breakthrough.agents.heuristics.CentreProximity
 import io.github.amamic1803.breakthrough.agents.heuristics.Combined
 import io.github.amamic1803.breakthrough.agents.heuristics.CornersProximity
@@ -28,7 +28,7 @@ val heuristic = Combined(
 
 fun main() {
     val minimax = Minimax(depth = 3, heuristic = heuristic)
-    val policyNetwork = PolicyNetwork()
+    val policyNetwork = PolicyNet()
 
     val benchmark = Benchmark(minimax, policyNetwork, n = 100)
     val time = measureTimeMillis {

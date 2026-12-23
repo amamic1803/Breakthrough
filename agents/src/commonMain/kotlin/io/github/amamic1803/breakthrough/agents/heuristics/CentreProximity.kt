@@ -38,10 +38,6 @@ class CentreProximity : Heuristic() {
         }
     }
 
-    override fun copy(): CentreProximity {
-        return CentreProximity()
-    }
-
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other == null || this::class != other::class) return false

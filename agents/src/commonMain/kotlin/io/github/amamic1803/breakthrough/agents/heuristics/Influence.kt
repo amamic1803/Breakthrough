@@ -33,10 +33,6 @@ class Influence : Heuristic() {
         return gameState.movesAllBitboard(player).countOneBits().toDouble()
     }
 
-    override fun copy(): Influence {
-        return Influence()
-    }
-
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other == null || this::class != other::class) return false

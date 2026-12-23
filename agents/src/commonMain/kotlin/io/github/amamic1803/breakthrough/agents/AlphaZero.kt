@@ -5,14 +5,17 @@ import io.github.amamic1803.breakthrough.agents.shared.ResourceLoader
 import io.github.amamic1803.breakthrough.core.Game
 import io.github.amamic1803.breakthrough.core.Move
 import kotlin.math.exp
-import kotlin.math.round
 import kotlin.math.sqrt
 
-class AlphaZero(val iterations: Int = 1000, val c: Double = 1.5) : Agent {
+class AlphaZero(var iterations: Int = 1000) : Agent() {
+    companion object {
+        private const val IDENTIFIER: String = "AlphaZero"
+    }
+
     private var predictor: OnnxPredictor? = null
 
     override fun identifier(): String {
-        return "AlphaZero(iters=$iterations, c=${round(c * 100.0) / 100.0})"
+        return IDENTIFIER
     }
 
     override suspend fun selectMove(gameState: Game): Move {
@@ -35,7 +38,7 @@ class AlphaZero(val iterations: Int = 1000, val c: Double = 1.5) : Agent {
                     if (child.visits == 0) {
                         childrenPuctValues.add(Double.POSITIVE_INFINITY)
                     } else {
-                        val uctValue = -child.meanValue() + c * child.prior * totalVisitSqrt / (1 + child.visits)
+                        val uctValue = -child.meanValue() + 1.5 * child.prior * totalVisitSqrt / (1 + child.visits)
                         childrenPuctValues.add(uctValue)
                     }
                 }
@@ -116,16 +119,11 @@ class AlphaZero(val iterations: Int = 1000, val c: Double = 1.5) : Agent {
 
         other as AlphaZero
 
-        if (iterations != other.iterations) return false
-        if (c != other.c) return false
-
-        return true
+        return iterations == other.iterations
     }
 
     override fun hashCode(): Int {
-        var result = iterations
-        result = 31 * result + c.hashCode()
-        return result
+        return iterations.hashCode()
     }
 
     private inner class Node {
@@ -150,10 +148,10 @@ class AlphaZero(val iterations: Int = 1000, val c: Double = 1.5) : Agent {
         suspend fun expand(): Double {
             moves = state.movesAll(state.turn).asSequence().map { it to it.id() }.toList()
 
-            val (policyLogits, value) = predict(state)
+            val [policyLogits, value] = predict(state)
 
             val policyLogitsMasked = MutableList(policyLogits.size) { Double.NEGATIVE_INFINITY }
-            for ((_, id) in moves!!) {
+            for ([_, id] in moves!!) {
                 policyLogitsMasked[id] = policyLogits[id].toDouble()
             }
 
@@ -166,7 +164,7 @@ class AlphaZero(val iterations: Int = 1000, val c: Double = 1.5) : Agent {
             val moveProbs = expValues.map { it / sumExp }
 
             children = mutableListOf()
-            for ((move, id) in moves) {
+            for ([move, id] in moves) {
                 val newState = state.copy()
                 newState.move(move)
                 children!!.add(Node(newState, moveProbs[id]))
