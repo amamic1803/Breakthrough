@@ -38,56 +38,11 @@ import androidx.compose.ui.unit.dp
 import breakthrough.composeapp.generated.resources.Res
 import breakthrough.composeapp.generated.resources.black_pawn
 import breakthrough.composeapp.generated.resources.white_pawn
-import io.github.amamic1803.breakthrough.agents.Agent
-import io.github.amamic1803.breakthrough.agents.AlphaZero
-import io.github.amamic1803.breakthrough.agents.Human
-import io.github.amamic1803.breakthrough.agents.MCTS
-import io.github.amamic1803.breakthrough.agents.Minimax
-import io.github.amamic1803.breakthrough.agents.PolicyNet
-import io.github.amamic1803.breakthrough.agents.Random
-import io.github.amamic1803.breakthrough.agents.heuristics.CentreProximity
-import io.github.amamic1803.breakthrough.agents.heuristics.Combined
-import io.github.amamic1803.breakthrough.agents.heuristics.CornersProximity
-import io.github.amamic1803.breakthrough.agents.heuristics.Influence
-import io.github.amamic1803.breakthrough.agents.heuristics.Material
-import io.github.amamic1803.breakthrough.agents.heuristics.Mobility
-import io.github.amamic1803.breakthrough.agents.heuristics.OwnBackRankCount
-import io.github.amamic1803.breakthrough.agents.heuristics.SidesProximity
-import io.github.amamic1803.breakthrough.agents.heuristics.ValueNet
-import io.github.amamic1803.breakthrough.agents.heuristics.VictoryRankProximity
 import io.github.amamic1803.breakthrough.components.ChangeThemeButton
+import io.github.amamic1803.breakthrough.settings.AgentSettings
+import io.github.amamic1803.breakthrough.settings.AppSettings
+import io.github.amamic1803.breakthrough.settings.rememberAppSettings
 import org.jetbrains.compose.resources.vectorResource
-
-
-val heuristic = Combined(
-    Pair(CentreProximity(), 0.005205634714036678),
-    Pair(CornersProximity(), 0.6987591648396018),
-    Pair(Influence(), 0.06463137443062383),
-    Pair(Material(), 0.20590523583091758),
-    Pair(Mobility(), 0.7885392002893193),
-    Pair(OwnBackRankCount(), 0.6435299746151144),
-    Pair(SidesProximity(), 0.3030673647661659),
-    Pair(VictoryRankProximity(), 0.4761640466298118)
-)
-val heuristicGrid = Combined(
-    Pair(SidesProximity(), 0.2),
-    Pair(VictoryRankProximity(), 0.0),
-    Pair(Mobility(), 1.0)
-)
-
-private val agents = listOf(
-    Human(),
-    Random(),
-    Minimax(5, heuristic = heuristic),
-    Minimax(5, heuristic = heuristicGrid),
-    PolicyNet(),
-    Minimax(3, heuristic = ValueNet()),
-    MCTS(10000),
-    AlphaZero()
-)
-
-/** Finds the agent with the given [Agent.identifier], or [Human] if there is no such agent. */
-fun findAgent(id: String?): Agent = agents.find { it.identifier() == id } ?: Human()
 
 
 @Composable
@@ -96,17 +51,12 @@ fun TitlePage(
     page: String = "title",
     setPage: (String) -> Unit = {},
     changeTheme: () -> Unit = {},
-    agentWhite: Agent = Human(),
-    setAgentWhite: (Agent) -> Unit = {},
-    agentBlack: Agent = Human(),
-    setAgentBlack: (Agent) -> Unit = {},
-    autoRestart: Boolean = false,
-    setAutoRestart: (Boolean) -> Unit = {}
+    settings: AppSettings = rememberAppSettings()
 ) {
-    val autoRestartEnabled = agentWhite !is Human && agentBlack !is Human
+    val autoRestartEnabled = !settings.agentWhite.isHuman && !settings.agentBlack.isHuman
     LaunchedEffect(autoRestartEnabled) {
-        if (!autoRestartEnabled && autoRestart) {
-            setAutoRestart(false)
+        if (!autoRestartEnabled && settings.autoRestart) {
+            settings.autoRestart = false
         }
     }
     Column(
@@ -144,8 +94,8 @@ fun TitlePage(
                     modifier = Modifier.padding(bottom = 16.dp)
                 ) {
                     Checkbox(
-                        checked = autoRestart,
-                        onCheckedChange = { setAutoRestart(!autoRestart) },
+                        checked = settings.autoRestart,
+                        onCheckedChange = { settings.autoRestart = it },
                         modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
                     )
                     Text(
@@ -173,9 +123,8 @@ fun TitlePage(
                             modifier = Modifier.width(30.dp).aspectRatio(1f)
                         )
                     },
-                    agents = agents,
-                    selectedAgent = agentWhite,
-                    onAgentSelected = { agent -> setAgentWhite(agent) }
+                    selectedAgent = settings.agentWhite.identifier,
+                    onAgentSelected = { settings.agentWhite.identifier = it }
                 )
                 AgentSelector(
                     label = {
@@ -185,9 +134,8 @@ fun TitlePage(
                             modifier = Modifier.width(30.dp).aspectRatio(1f)
                         )
                     },
-                    agents = agents,
-                    selectedAgent = agentBlack,
-                    onAgentSelected = { agent -> setAgentBlack(agent) }
+                    selectedAgent = settings.agentBlack.identifier,
+                    onAgentSelected = { settings.agentBlack.identifier = it }
                 )
             }
         }
@@ -198,9 +146,8 @@ fun TitlePage(
 @Composable
 fun AgentSelector(
     label: @Composable () -> Unit,
-    agents: List<Agent>,
-    selectedAgent: Agent,
-    onAgentSelected: (Agent) -> Unit
+    selectedAgent: String,
+    onAgentSelected: (String) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
 
@@ -210,7 +157,7 @@ fun AgentSelector(
         modifier = Modifier.padding(horizontal = 10.dp)
     ) {
         OutlinedTextField(
-            value = selectedAgent.identifier(),
+            value = selectedAgent,
             onValueChange = {},
             readOnly = true,
             label = label,
@@ -231,9 +178,9 @@ fun AgentSelector(
             expanded = expanded,
             onDismissRequest = { expanded = false }
         ) {
-            agents.forEach { agent ->
+            AgentSettings.AGENT_IDENTIFIERS.forEach { agent ->
                 DropdownMenuItem(
-                    text = { Text(agent.identifier()) },
+                    text = { Text(agent) },
                     onClick = {
                         onAgentSelected(agent)
                         expanded = false

@@ -33,6 +33,7 @@ import breakthrough.composeapp.generated.resources.Res
 import breakthrough.composeapp.generated.resources.black_pawn
 import breakthrough.composeapp.generated.resources.robot
 import breakthrough.composeapp.generated.resources.white_pawn
+import io.github.amamic1803.breakthrough.agents.Agent
 import io.github.amamic1803.breakthrough.agents.Human
 import io.github.amamic1803.breakthrough.components.BackButton
 import io.github.amamic1803.breakthrough.components.ChangeThemeButton
@@ -43,6 +44,7 @@ import io.github.amamic1803.breakthrough.core.Game
 import io.github.amamic1803.breakthrough.core.Move
 import io.github.amamic1803.breakthrough.core.Player
 import io.github.amamic1803.breakthrough.settings.AppSettings
+import io.github.amamic1803.breakthrough.settings.rememberAppSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.vectorResource
@@ -54,7 +56,9 @@ fun GamePage(
     page: String = "game",
     setPage: (String) -> Unit = {},
     changeTheme: () -> Unit = {},
-    settings: AppSettings = AppSettings(),
+    settings: AppSettings = rememberAppSettings(),
+    agentWhite: Agent = Human(),
+    agentBlack: Agent = Human()
 ) {
     var perspective by remember { mutableStateOf("white") }
     var gameId by remember { mutableStateOf(0) }
@@ -118,7 +122,7 @@ fun GamePage(
                 Player.WHITE -> {
                     gameOver = true
                     whiteWins++
-                    if (autoRestart) {
+                    if (settings.autoRestart) {
                         reset()
                     }
                 }
@@ -126,7 +130,7 @@ fun GamePage(
                 Player.BLACK -> {
                     gameOver = true
                     blackWins++
-                    if (autoRestart) {
+                    if (settings.autoRestart) {
                         reset()
                     }
                 }
