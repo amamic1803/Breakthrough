@@ -1,4 +1,9 @@
-# zavrsni
+# Breakthrough
+
+Supported platforms:
+- Desktop
+- Web
+- Android (including TV)
 
 ### izvori
 
