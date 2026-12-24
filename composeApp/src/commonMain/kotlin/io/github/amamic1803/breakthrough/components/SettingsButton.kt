@@ -11,12 +11,12 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import breakthrough.composeapp.generated.resources.Res
-import breakthrough.composeapp.generated.resources.change_theme
+import breakthrough.composeapp.generated.resources.settings
 import org.jetbrains.compose.resources.vectorResource
 
 @Composable
 @Preview
-fun ChangeThemeButton(
+fun SettingsButton(
     onClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -25,9 +25,9 @@ fun ChangeThemeButton(
         modifier = modifier.size(40.dp).pointerHoverIcon(PointerIcon.Hand)
     ) {
         Icon(
-            imageVector = vectorResource(Res.drawable.change_theme),
+            imageVector = vectorResource(Res.drawable.settings),
             modifier = Modifier.padding(8.dp),
-            contentDescription = "Change Theme"
+            contentDescription = "Settings"
         )
     }
 }

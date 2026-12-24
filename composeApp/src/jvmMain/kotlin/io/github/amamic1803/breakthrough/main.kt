@@ -12,6 +12,6 @@ fun main() = application {
         title = "Breakthrough",
         icon = painterResource(Res.drawable.white_pawn)
     ) {
-        App()
+        App(onExit = ::exitApplication)
     }
 }

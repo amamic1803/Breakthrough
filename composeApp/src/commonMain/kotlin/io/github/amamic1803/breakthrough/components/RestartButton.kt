@@ -24,7 +24,7 @@ fun RestartButton(onClick: () -> Unit = {}, modifier: Modifier = Modifier) {
         Icon(
             imageVector = vectorResource(Res.drawable.restart),
             modifier = Modifier.padding(8.dp),
-            contentDescription = "Change Theme"
+            contentDescription = "Restart game"
         )
     }
 }

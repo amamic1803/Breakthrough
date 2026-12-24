@@ -21,9 +21,15 @@ import io.github.amamic1803.breakthrough.theme.darkScheme
 import io.github.amamic1803.breakthrough.theme.lightScheme
 
 
+/**
+ * The root of the app.
+ *
+ * @param onDarkThemeChange Called with whether the dark theme is used, at the start and every time that changes.
+ * @param onExit Closes the app, or `null` if the platform doesn't allow that (web), in which case there is no exit button.
+ */
 @Composable
 @Preview
-fun App(onDarkThemeChange: (Boolean) -> Unit = {}) {
+fun App(onDarkThemeChange: (Boolean) -> Unit = {}, onExit: (() -> Unit)? = null) {
     val settings = rememberAppSettings()
 
     val darkTheme = settings.isDarkTheme()
@@ -52,9 +58,9 @@ fun App(onDarkThemeChange: (Boolean) -> Unit = {}) {
                 .safeContentPadding()
         ) {
             when (pageStack.last()) {
-                "title" -> TitlePage(pageStack, settings, gameState)
+                "title" -> TitlePage(pageStack, onExit)
 
-                "setup" -> SetupPage(pageStack, settings)
+                "setup" -> SetupPage(pageStack, settings, gameState)
 
                 "settings" -> SettingsPage(pageStack, settings)
 

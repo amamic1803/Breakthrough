@@ -13,7 +13,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         setContent {
-            App(onDarkThemeChange = { darkTheme ->
+            App(onExit = ::finish, onDarkThemeChange = { darkTheme ->
                 // match system bar icon colors to the in-app theme instead of the system theme
                 val style = if (darkTheme) {
                     SystemBarStyle.dark(Color.TRANSPARENT)

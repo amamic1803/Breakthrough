@@ -36,10 +36,10 @@ import breakthrough.composeapp.generated.resources.robot
 import breakthrough.composeapp.generated.resources.white_pawn
 import io.github.amamic1803.breakthrough.GameState
 import io.github.amamic1803.breakthrough.components.BackButton
-import io.github.amamic1803.breakthrough.components.ChangeThemeButton
 import io.github.amamic1803.breakthrough.components.Chessboard
 import io.github.amamic1803.breakthrough.components.RestartButton
 import io.github.amamic1803.breakthrough.components.ReverseButton
+import io.github.amamic1803.breakthrough.components.SettingsButton
 import io.github.amamic1803.breakthrough.core.Player
 import io.github.amamic1803.breakthrough.settings.AppSettings
 import io.github.amamic1803.breakthrough.settings.rememberAppSettings
@@ -53,8 +53,6 @@ fun GamePage(
     settings: AppSettings = rememberAppSettings(),
     gameState: GameState = remember { GameState(settings) }
 ) {
-    val darkTheme = settings.isDarkTheme()
-
     // the agent only thinks while this page is open, if it's left mid-move the agent starts over when the page is reopened
     LaunchedEffect(gameState.gameId, gameState.turn, gameState.gameOver, gameState.currentAgent) {
         gameState.playAiMove()
@@ -123,7 +121,7 @@ fun GamePage(
             ) {
                 RestartButton(onClick = gameState::reset)
                 ReverseButton(onClick = gameState::changePerspective)
-                ChangeThemeButton(onClick = { settings.darkTheme = !darkTheme })
+                SettingsButton(onClick = { pageStack.add("settings") })
             }
         }
 
@@ -169,17 +167,14 @@ fun GamePage(
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.padding(start = 5.dp)
                     )
+                    val whiteShown = when (gameState.winner) {
+                        Player.WHITE -> true
+                        Player.BLACK -> false
+                        null -> gameState.turn == "white"
+                    }
                     Image(
-                        imageVector = when (gameState.winner) {
-                            Player.WHITE -> vectorResource(Res.drawable.white_pawn)
-                            Player.BLACK -> vectorResource(Res.drawable.black_pawn)
-                            null -> if (gameState.turn == "white") {
-                                vectorResource(Res.drawable.white_pawn)
-                            } else {
-                                vectorResource(Res.drawable.black_pawn)
-                            }
-                        },
-                        contentDescription = "Title Logo",
+                        imageVector = vectorResource(if (whiteShown) Res.drawable.white_pawn else Res.drawable.black_pawn),
+                        contentDescription = if (whiteShown) "Player white" else "Player black",
                         modifier = Modifier.width(60.dp).aspectRatio(1f)
                     )
                 }
@@ -211,7 +206,7 @@ fun GamePage(
                     }
                     Image(
                         imageVector = vectorResource(Res.drawable.white_pawn),
-                        contentDescription = "Title Logo",
+                        contentDescription = "Player white",
                         modifier = Modifier.width(60.dp).aspectRatio(1f)
                     )
                     Text(
@@ -225,7 +220,7 @@ fun GamePage(
                     )
                     Image(
                         imageVector = vectorResource(Res.drawable.black_pawn),
-                        contentDescription = "Title Logo",
+                        contentDescription = "Player black",
                         modifier = Modifier.width(60.dp).aspectRatio(1f)
                     )
                     if (blackRobot) {

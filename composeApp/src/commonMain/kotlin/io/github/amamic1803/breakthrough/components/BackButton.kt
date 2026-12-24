@@ -24,7 +24,7 @@ fun BackButton(onClick: () -> Unit = {}, modifier: Modifier = Modifier) {
         Icon(
             imageVector = vectorResource(Res.drawable.back),
             modifier = Modifier.padding(5.dp),
-            contentDescription = "Change Theme"
+            contentDescription = "Back"
         )
     }
 }

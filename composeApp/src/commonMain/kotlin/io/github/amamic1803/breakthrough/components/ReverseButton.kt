@@ -25,7 +25,7 @@ fun ReverseButton(onClick: () -> Unit = {}, modifier: Modifier = Modifier) {
         Icon(
             imageVector = vectorResource(Res.drawable.reverse),
             modifier = Modifier.padding(10.dp),
-            contentDescription = "Change Theme"
+            contentDescription = "Flip board"
         )
     }
 }
