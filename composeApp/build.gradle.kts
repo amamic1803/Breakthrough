@@ -52,6 +52,7 @@ kotlin {
             implementation(libs.androidx.lifecycle.runtimeCompose)
             implementation(libs.multiplatform.settings)
             implementation(libs.multiplatform.settings.test) // in-memory settings for IDE previews
+            implementation(libs.navigationevent.compose)
             implementation(projects.agents)
             implementation(projects.core)
         }

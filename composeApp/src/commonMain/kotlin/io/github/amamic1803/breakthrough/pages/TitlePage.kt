@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -38,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import breakthrough.composeapp.generated.resources.Res
 import breakthrough.composeapp.generated.resources.black_pawn
 import breakthrough.composeapp.generated.resources.white_pawn
+import io.github.amamic1803.breakthrough.GameState
 import io.github.amamic1803.breakthrough.components.ChangeThemeButton
 import io.github.amamic1803.breakthrough.settings.AgentSettings
 import io.github.amamic1803.breakthrough.settings.AppSettings
@@ -48,11 +50,11 @@ import org.jetbrains.compose.resources.vectorResource
 @Composable
 @Preview
 fun TitlePage(
-    page: String = "title",
-    setPage: (String) -> Unit = {},
-    changeTheme: () -> Unit = {},
-    settings: AppSettings = rememberAppSettings()
+    pageStack: MutableList<String> = remember { mutableStateListOf("title") },
+    settings: AppSettings = rememberAppSettings(),
+    gameState: GameState = remember { GameState(settings) }
 ) {
+    val darkTheme = settings.isDarkTheme()
     val autoRestartEnabled = !settings.agentWhite.isHuman && !settings.agentBlack.isHuman
     LaunchedEffect(autoRestartEnabled) {
         if (!autoRestartEnabled && settings.autoRestart) {
@@ -69,7 +71,7 @@ fun TitlePage(
             modifier = Modifier.fillMaxWidth().padding(10.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)
         ) {
-            ChangeThemeButton(onClick = changeTheme)
+            ChangeThemeButton(onClick = { settings.darkTheme = !darkTheme })
         }
         Column(
             modifier = Modifier.fillMaxSize(),
@@ -82,7 +84,10 @@ fun TitlePage(
                 modifier = Modifier.fillMaxHeight(0.35f).aspectRatio(1f)
             )
             Button(
-                onClick = { setPage("game") },
+                onClick = {
+                    gameState.startNew()
+                    pageStack.add("game")
+                },
                 modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
                     .padding(0.dp, 10.dp, 0.dp, 15.dp)
             ) {

@@ -1,7 +1,6 @@
 package io.github.amamic1803.breakthrough
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeContentPadding
@@ -9,7 +8,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import io.github.amamic1803.breakthrough.pages.GamePage
+import io.github.amamic1803.breakthrough.pages.SettingsPage
+import io.github.amamic1803.breakthrough.pages.SetupPage
 import io.github.amamic1803.breakthrough.pages.TitlePage
 import io.github.amamic1803.breakthrough.settings.rememberAppSettings
 import io.github.amamic1803.breakthrough.theme.appTypography
@@ -22,16 +26,20 @@ import io.github.amamic1803.breakthrough.theme.lightScheme
 fun App(onDarkThemeChange: (Boolean) -> Unit = {}) {
     val settings = rememberAppSettings()
 
-    val darkTheme = settings.darkTheme ?: isSystemInDarkTheme()
-    val changeTheme = { settings.darkTheme = !darkTheme }
+    val darkTheme = settings.isDarkTheme()
     LaunchedEffect(darkTheme) { onDarkThemeChange(darkTheme) }
 
-    var page by remember { mutableStateOf("title") }
-    val setPage = { newPage: String -> page = newPage }
+    val pageStack = remember { mutableStateListOf("title") }
 
-    // agents are kept here rather than in GamePage, so that they (and the models they load) are reused between games
-    val agentWhite by remember { derivedStateOf { settings.agentWhite.createAgent() } }
-    val agentBlack by remember { derivedStateOf { settings.agentBlack.createAgent() } }
+    // handles the system back button (phone, TV remote) and Escape on desktop and web
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = pageStack.size > 1, // on the first page, let the system exit the app
+        onBackCompleted = { if (pageStack.size > 1) pageStack.removeAt(pageStack.size - 1) }
+    )
+
+    // kept here rather than in GamePage, so that the game isn't lost when another page is opened on top of it
+    val gameState = remember { GameState(settings) }
 
     MaterialTheme(
         colorScheme = if (darkTheme) darkScheme else lightScheme,
@@ -43,22 +51,14 @@ fun App(onDarkThemeChange: (Boolean) -> Unit = {}) {
                 .background(color = MaterialTheme.colorScheme.surface)
                 .safeContentPadding()
         ) {
-            when (page) {
-                "title" -> TitlePage(
-                    page,
-                    setPage,
-                    changeTheme,
-                    settings
-                )
+            when (pageStack.last()) {
+                "title" -> TitlePage(pageStack, settings, gameState)
 
-                "game" -> GamePage(
-                    page,
-                    setPage,
-                    changeTheme,
-                    settings,
-                    agentWhite,
-                    agentBlack
-                )
+                "setup" -> SetupPage(pageStack, settings)
+
+                "settings" -> SettingsPage(pageStack, settings)
+
+                "game" -> GamePage(pageStack, settings, gameState)
             }
         }
     }

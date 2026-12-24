@@ -1,5 +1,6 @@
 package io.github.amamic1803.breakthrough.settings
 
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -77,8 +78,13 @@ class AgentSettings(store: Settings = Settings(), id: String = "agent"): io.gith
     val isHuman: Boolean
         get() = identifier == Human().identifier()
 
-    /** Creates the currently selected agent, configured with its current settings. */
-    fun createAgent(): Agent = AGENT_FACTORIES.getValue(identifier)(this)
+    /**
+     * The selected agent, configured with its current settings.
+     *
+     * The same instance is returned until one of the settings it uses changes,
+     * so that an agent that loads a model doesn't have to load it again for every game.
+     */
+    val agent: Agent by derivedStateOf { AGENT_FACTORIES.getValue(identifier)(this) }
 
     override fun clear() {
         store.remove("$id.identifier")

@@ -1,5 +1,6 @@
 package io.github.amamic1803.breakthrough.settings
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,6 +47,14 @@ class AppSettings(store: Settings = Settings(), id: String = "app"): io.github.a
             }
             _darkTheme = value
         }
+
+    /**
+     * Whether the App should be shown in dark theme.
+     */
+    @Composable
+    fun isDarkTheme(): Boolean {
+        return darkTheme ?: isSystemInDarkTheme()
+    }
 
     /** Settings of the agent that plays as white. */
     val agentWhite: AgentSettings = AgentSettings(store, "$id.agentWhite")
