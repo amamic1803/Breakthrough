@@ -19,7 +19,7 @@ import org.jetbrains.compose.resources.vectorResource
 fun BackButton(onClick: () -> Unit = {}, modifier: Modifier = Modifier) {
     FilledIconButton(
         onClick = onClick,
-        modifier = modifier.size(40.dp).pointerHoverIcon(PointerIcon.Hand)
+        modifier = modifier.focusHighlight().size(40.dp).pointerHoverIcon(PointerIcon.Hand)
     ) {
         Icon(
             imageVector = vectorResource(Res.drawable.back),

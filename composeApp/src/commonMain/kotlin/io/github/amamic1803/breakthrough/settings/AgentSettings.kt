@@ -74,6 +74,15 @@ class AgentSettings(store: Settings = Settings(), id: String = "agent"): io.gith
     /** Settings used when the [AlphaZero] agent is selected. */
     val alphaZeroSettings: AlphaZeroSettings = AlphaZeroSettings(store, "$id.alphazero")
 
+    /** Settings of the selected agent, or `null` if it has nothing to configure. */
+    val selectedAgentSettings: io.github.amamic1803.breakthrough.settings.Settings?
+        get() = when (identifier) {
+            Minimax().identifier() -> minimaxSettings
+            MCTS().identifier() -> mctsSettings
+            AlphaZero().identifier() -> alphaZeroSettings
+            else -> null
+        }
+
     /** Whether the selected agent is [Human], meaning that the moves are made by the user. */
     val isHuman: Boolean
         get() = identifier == Human().identifier()

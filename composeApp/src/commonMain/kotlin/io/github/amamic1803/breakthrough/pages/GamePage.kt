@@ -40,6 +40,7 @@ import io.github.amamic1803.breakthrough.components.Chessboard
 import io.github.amamic1803.breakthrough.components.RestartButton
 import io.github.amamic1803.breakthrough.components.ReverseButton
 import io.github.amamic1803.breakthrough.components.SettingsButton
+import io.github.amamic1803.breakthrough.components.pageFocus
 import io.github.amamic1803.breakthrough.core.Player
 import io.github.amamic1803.breakthrough.settings.AppSettings
 import io.github.amamic1803.breakthrough.settings.rememberAppSettings
@@ -115,13 +116,20 @@ fun GamePage(
             modifier = Modifier.fillMaxWidth().padding(10.dp),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            BackButton(onClick = { if (pageStack.size > 1) pageStack.removeAt(pageStack.size - 1) })
+            BackButton(
+                onClick = { if (pageStack.size > 1) pageStack.removeAt(pageStack.size - 1) },
+                modifier = Modifier.pageFocus("back")
+            )
             Row(
                 horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)
             ) {
-                RestartButton(onClick = gameState::reset)
-                ReverseButton(onClick = gameState::changePerspective)
-                SettingsButton(onClick = { pageStack.add("settings") })
+                RestartButton(onClick = gameState::reset, modifier = Modifier.pageFocus("restart"))
+                // focused first because pressing it by accident does no harm
+                ReverseButton(
+                    onClick = gameState::changePerspective,
+                    modifier = Modifier.pageFocus("reverse", default = true)
+                )
+                SettingsButton(onClick = { pageStack.add("settings") }, modifier = Modifier.pageFocus("settings"))
             }
         }
 

@@ -11,7 +11,7 @@ class ValueNet : Heuristic() {
         private const val MAXIMUM: Double = 1.0
         private const val IDENTIFIER: String = "ValueNet"
         private const val DESCRIPTION: String =
-            "A value network that estimates the probability of winning for the specified player from the given game state."
+            "A value network that estimates the probability of winning for the specified player from the given game state. Much slower than the other heuristics, so it needs a low depth."
     }
 
     private var predictor: OnnxPredictor? = null

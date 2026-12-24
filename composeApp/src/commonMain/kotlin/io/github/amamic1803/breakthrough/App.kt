@@ -11,6 +11,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import io.github.amamic1803.breakthrough.components.FocusVisibility
+import io.github.amamic1803.breakthrough.components.LocalPageFocus
+import io.github.amamic1803.breakthrough.components.PageFocus
+import io.github.amamic1803.breakthrough.pages.AgentPage
 import io.github.amamic1803.breakthrough.pages.GamePage
 import io.github.amamic1803.breakthrough.pages.SettingsPage
 import io.github.amamic1803.breakthrough.pages.SetupPage
@@ -26,10 +30,11 @@ import io.github.amamic1803.breakthrough.theme.lightScheme
  *
  * @param onDarkThemeChange Called with whether the dark theme is used, at the start and every time that changes.
  * @param onExit Closes the app, or `null` if the platform doesn't allow that (web), in which case there is no exit button.
+ * @param isTv Whether the app runs on a TV, meaning that it is used with a remote.
  */
 @Composable
 @Preview
-fun App(onDarkThemeChange: (Boolean) -> Unit = {}, onExit: (() -> Unit)? = null) {
+fun App(onDarkThemeChange: (Boolean) -> Unit = {}, onExit: (() -> Unit)? = null, isTv: Boolean = false) {
     val settings = rememberAppSettings()
 
     val darkTheme = settings.isDarkTheme()
@@ -47,24 +52,37 @@ fun App(onDarkThemeChange: (Boolean) -> Unit = {}, onExit: (() -> Unit)? = null)
     // kept here rather than in GamePage, so that the game isn't lost when another page is opened on top of it
     val gameState = remember { GameState(settings) }
 
+    // the last focused element of every open page, used when returning to it
+    val pageFocuses = remember { mutableMapOf<String, PageFocus>() }
+    SideEffect { pageFocuses.keys.retainAll(pageStack.toSet()) }
+
     MaterialTheme(
         colorScheme = if (darkTheme) darkScheme else lightScheme,
         typography = appTypography()
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(color = MaterialTheme.colorScheme.surface)
-                .safeContentPadding()
-        ) {
-            when (pageStack.last()) {
-                "title" -> TitlePage(pageStack, onExit)
+        FocusVisibility(initiallyVisible = isTv) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(color = MaterialTheme.colorScheme.surface)
+                    .safeContentPadding()
+            ) {
+                val page = pageStack.last()
+                CompositionLocalProvider(LocalPageFocus provides pageFocuses.getOrPut(page) { PageFocus() }) {
+                    when (page) {
+                        "title" -> TitlePage(pageStack, onExit)
 
-                "setup" -> SetupPage(pageStack, settings, gameState)
+                        "setup" -> SetupPage(pageStack, settings, gameState)
 
-                "settings" -> SettingsPage(pageStack, settings)
+                        "agentWhite" -> AgentPage(pageStack, settings.agentWhite, isWhite = true)
 
-                "game" -> GamePage(pageStack, settings, gameState)
+                        "agentBlack" -> AgentPage(pageStack, settings.agentBlack, isWhite = false)
+
+                        "settings" -> SettingsPage(pageStack, settings)
+
+                        "game" -> GamePage(pageStack, settings, gameState)
+                    }
+                }
             }
         }
     }

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -31,6 +32,10 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.amamic1803.breakthrough.components.BackButton
+import io.github.amamic1803.breakthrough.components.arrowKeyNavigation
+import io.github.amamic1803.breakthrough.components.focusHighlight
+import io.github.amamic1803.breakthrough.components.initialFocus
+import io.github.amamic1803.breakthrough.components.pageFocus
 import io.github.amamic1803.breakthrough.settings.AppSettings
 import io.github.amamic1803.breakthrough.settings.rememberAppSettings
 
@@ -55,7 +60,10 @@ fun SettingsPage(
             modifier = Modifier.fillMaxWidth().padding(10.dp),
             horizontalArrangement = Arrangement.Start
         ) {
-            BackButton(onClick = { if (pageStack.size > 1) pageStack.removeAt(pageStack.size - 1) })
+            BackButton(
+                onClick = { if (pageStack.size > 1) pageStack.removeAt(pageStack.size - 1) },
+                modifier = Modifier.pageFocus("back")
+            )
         }
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
@@ -73,7 +81,11 @@ fun SettingsPage(
                         selected = settings.darkTheme == darkTheme,
                         onClick = { settings.darkTheme = darkTheme },
                         shape = SegmentedButtonDefaults.itemShape(index, THEMES.size),
-                        modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
+                        modifier = Modifier
+                            .pageFocus(name, default = settings.darkTheme == darkTheme)
+                            .focusHighlight(SegmentedButtonDefaults.itemShape(index, THEMES.size), scale = 1.05f)
+                            .height(40.dp)
+                            .pointerHoverIcon(PointerIcon.Hand)
                     ) {
                         Text(name)
                     }
@@ -84,7 +96,12 @@ fun SettingsPage(
                 OutlinedButton(
                     onClick = { confirmClear = true },
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                    modifier = Modifier.padding(top = 30.dp).pointerHoverIcon(PointerIcon.Hand)
+                    modifier = Modifier
+                        .padding(top = 30.dp)
+                        .pageFocus("clear")
+                        .focusHighlight()
+                        .height(40.dp)
+                        .pointerHoverIcon(PointerIcon.Hand)
                 ) {
                     Text("Clear saved data")
                 }
@@ -95,6 +112,7 @@ fun SettingsPage(
     if (confirmClear) {
         AlertDialog(
             onDismissRequest = { confirmClear = false },
+            modifier = Modifier.arrowKeyNavigation(),
             title = { Text("Clear saved data?") },
             text = { Text("This resets the theme, the selected players and all of their settings to the defaults.") },
             confirmButton = {
@@ -104,7 +122,7 @@ fun SettingsPage(
                         confirmClear = false
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                    modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
+                    modifier = Modifier.focusHighlight().height(40.dp).pointerHoverIcon(PointerIcon.Hand)
                 ) {
                     Text("Clear")
                 }
@@ -112,7 +130,11 @@ fun SettingsPage(
             dismissButton = {
                 TextButton(
                     onClick = { confirmClear = false },
-                    modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
+                    modifier = Modifier
+                        .initialFocus()
+                        .focusHighlight()
+                        .height(40.dp)
+                        .pointerHoverIcon(PointerIcon.Hand)
                 ) {
                     Text("Cancel")
                 }

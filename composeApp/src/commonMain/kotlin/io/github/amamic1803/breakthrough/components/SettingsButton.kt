@@ -18,16 +18,17 @@ import org.jetbrains.compose.resources.vectorResource
 @Preview
 fun SettingsButton(
     onClick: () -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    description: String = "Settings"
 ) {
     FilledIconButton(
         onClick = onClick,
-        modifier = modifier.size(40.dp).pointerHoverIcon(PointerIcon.Hand)
+        modifier = modifier.focusHighlight().size(40.dp).pointerHoverIcon(PointerIcon.Hand)
     ) {
         Icon(
             imageVector = vectorResource(Res.drawable.settings),
             modifier = Modifier.padding(8.dp),
-            contentDescription = "Settings"
+            contentDescription = description
         )
     }
 }

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
@@ -25,6 +26,8 @@ import androidx.compose.ui.unit.dp
 import breakthrough.composeapp.generated.resources.Res
 import breakthrough.composeapp.generated.resources.white_pawn
 import io.github.amamic1803.breakthrough.components.SettingsButton
+import io.github.amamic1803.breakthrough.components.focusHighlight
+import io.github.amamic1803.breakthrough.components.pageFocus
 import org.jetbrains.compose.resources.vectorResource
 
 
@@ -50,7 +53,7 @@ fun TitlePage(
             modifier = Modifier.fillMaxWidth().padding(10.dp),
             horizontalArrangement = Arrangement.End
         ) {
-            SettingsButton(onClick = { pageStack.add("settings") })
+            SettingsButton(onClick = { pageStack.add("settings") }, modifier = Modifier.pageFocus("settings"))
         }
         Column(
             modifier = Modifier.fillMaxSize(),
@@ -64,18 +67,28 @@ fun TitlePage(
             )
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
                 Button(
                     onClick = { pageStack.add("setup") },
-                    modifier = Modifier.width(160.dp).pointerHoverIcon(PointerIcon.Hand)
+                    modifier = Modifier
+                        .pageFocus("play", default = true)
+                        .focusHighlight()
+                        .width(160.dp)
+                        .height(40.dp)
+                        .pointerHoverIcon(PointerIcon.Hand)
                 ) {
                     Text("Play")
                 }
                 if (onExit != null) {
                     OutlinedButton(
                         onClick = onExit,
-                        modifier = Modifier.width(160.dp).pointerHoverIcon(PointerIcon.Hand)
+                        modifier = Modifier
+                            .pageFocus("exit")
+                            .focusHighlight()
+                            .width(160.dp)
+                            .height(40.dp)
+                            .pointerHoverIcon(PointerIcon.Hand)
                     ) {
                         Text("Exit")
                     }

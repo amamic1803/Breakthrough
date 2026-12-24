@@ -1,5 +1,6 @@
 package io.github.amamic1803.breakthrough
 
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -12,8 +13,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
+        val isTv = packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+
         setContent {
-            App(onExit = ::finish, onDarkThemeChange = { darkTheme ->
+            App(isTv = isTv, onExit = ::finish, onDarkThemeChange = { darkTheme ->
                 // match system bar icon colors to the in-app theme instead of the system theme
                 val style = if (darkTheme) {
                     SystemBarStyle.dark(Color.TRANSPARENT)
